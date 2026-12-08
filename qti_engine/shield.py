@@ -33,6 +33,11 @@ class Shield:
             return reject("KILL_SWITCH_ON")
         if not math.isfinite(p.equity_usdt) or p.equity_usdt <= 0:
             return reject("INVALID_EQUITY")
+        if (not math.isfinite(p.risk_per_trade_pct) or not 0 < p.risk_per_trade_pct <= 0.01
+                or not math.isfinite(p.max_open_risk_pct) or not 0 < p.max_open_risk_pct <= 0.02
+                or not math.isfinite(p.max_daily_loss_pct) or not 0 < p.max_daily_loss_pct <= 0.02
+                or p.max_data_age_seconds <= 0):
+            return reject("INVALID_RISK_POLICY")
         if intent.symbol != spec.symbol:
             return reject("INSTRUMENT_MISMATCH")
         if intent.side not in ("long", "short"):
@@ -57,6 +62,9 @@ class Shield:
             return reject("INVALID_DATA_TIMESTAMP")
         if age < -5 or age > p.max_data_age_seconds:
             return reject("STALE_OR_FUTURE_DATA")
+        if (not math.isfinite(open_risk_usdt) or open_risk_usdt < 0
+                or not math.isfinite(daily_realized_pnl_usdt)):
+            return reject("INVALID_PORTFOLIO_STATE")
         if daily_realized_pnl_usdt <= -(p.equity_usdt * p.max_daily_loss_pct):
             return reject("DAILY_LOSS_LIMIT")
         risk_budget = p.equity_usdt * p.risk_per_trade_pct
