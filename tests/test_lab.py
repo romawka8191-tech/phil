@@ -24,7 +24,7 @@ class LabTests(unittest.TestCase):
         self.assertEqual(result["trades"][0]["exit_reason"],"stop_ambiguous_bar")
         self.assertLess(result["net_pnl"],0)
     def test_unclosed_final_trade_is_not_scored(self):
-        bars=self.bars[:2]
+        bars=[self.bars[0],self.bars[2],self.bars[2]]
         result=run_backtest(bars,lambda h: {"side":"long","stop":95,"target":110},self.spec)
         self.assertEqual(result["trade_count"],0)
 if __name__=="__main__": unittest.main()
