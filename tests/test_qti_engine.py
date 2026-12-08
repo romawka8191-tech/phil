@@ -61,6 +61,11 @@ class EngineTests(unittest.TestCase):
         approval=Shield(RiskPolicy(kill_switch=False)).approve(bad,self.spec)
         self.assertFalse(approval.approved)
         self.assertEqual(approval.reason,"PRICE_NOT_ON_TICK")
+    def test_shield_rejects_policy_escalation_and_bad_portfolio_state(self):
+        escalated=Shield(RiskPolicy(kill_switch=False,risk_per_trade_pct=0.02))
+        self.assertEqual(escalated.approve(self.intent,self.spec).reason,"INVALID_RISK_POLICY")
+        invalid=Shield(RiskPolicy(kill_switch=False)).approve(self.intent,self.spec,open_risk_usdt=-1)
+        self.assertEqual(invalid.reason,"INVALID_PORTFOLIO_STATE")
     def test_bad_stop_rejected(self):
         bad = TradeIntent(**{**self.intent.to_dict(), "stop":50100})
         approval = Shield(RiskPolicy(kill_switch=False)).approve(bad, self.spec)
