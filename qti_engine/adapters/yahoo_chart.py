@@ -38,7 +38,7 @@ class YahooChartData:
                 if None in (o,h,low,c,vol):
                     continue
                 o,h,low,c,vol=map(float,(o,h,low,c,vol))
-                if min(o,h,low,c)<=0 or vol<0 or h<max(o,h*0+low,c) or low>min(o,c):
+                if min(o,h,low,c)<=0 or vol<0 or h<max(o,low,c) or low>min(o,c):
                     raise ValueError("invalid OHLCV")
                 bars.append({"timestamp":datetime.fromtimestamp(int(ts),tz=timezone.utc).isoformat(),
                              "open":o,"high":h,"low":low,"close":c,"volume":vol,
