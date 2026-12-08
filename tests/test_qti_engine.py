@@ -66,6 +66,13 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(escalated.approve(self.intent,self.spec).reason,"INVALID_RISK_POLICY")
         invalid=Shield(RiskPolicy(kill_switch=False)).approve(self.intent,self.spec,open_risk_usdt=-1)
         self.assertEqual(invalid.reason,"INVALID_PORTFOLIO_STATE")
+    def test_shield_rejects_policy_loosened_beyond_hard_caps(self):
+        for policy in (RiskPolicy(kill_switch=False,risk_per_trade_pct=0.02),
+                       RiskPolicy(kill_switch=False,equity_usdt=5000),
+                       RiskPolicy(kill_switch=False,max_data_age_seconds=1000)):
+            approval=Shield(policy).approve(self.intent,self.spec)
+            self.assertFalse(approval.approved)
+            self.assertEqual(approval.reason,"INVALID_RISK_POLICY" if policy.equity_usdt==4500 else "INVALID_EQUITY")
     def test_bad_stop_rejected(self):
         bad = TradeIntent(**{**self.intent.to_dict(), "stop":50100})
         approval = Shield(RiskPolicy(kill_switch=False)).approve(bad, self.spec)
