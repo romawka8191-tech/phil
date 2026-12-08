@@ -72,11 +72,21 @@ def build_snapshot(symbol, timeframe, bars, data_received_at, orderbook=None,
         flow["book_timestamp"]=orderbook.get("timestamp")
     if trades is not None:
         if trades:
-            newest=max(_parse_time(t["timestamp"]) for t in trades if t.get("timestamp"))
-            flow["trade_age_seconds"]=round((datetime.now(timezone.utc)-newest).total_seconds(),3)
-        flow["delta"]=trade_delta(trades)
-        flow["cvd"]=cumulative_delta(trades)
-        flow["large_prints"]=large_trade_alerts(trades)
+            if any(not t.get("timestamp") for t in trades):
+                raise ValueError("trade timestamps are required")
+            newest=max(_parse_time(t["timestamp"]) for t in trades)
+            trade_age=(datetime.now(timezone.utc)-newest).total_seconds()
+            if trade_age < -5:
+                raise ValueError("trade snapshot is future-dated")
+            flow["trade_age_seconds"]=round(trade_age,3)
+            if trade_age > max_age_seconds:
+                flow["trades_status"]="STALE_SKIPPED"
+            else:
+                flow["delta"]=trade_delta(trades)
+                flow["cvd"]=cumulative_delta(trades)
+                flow["large_prints"]=large_trade_alerts(trades)
+        else:
+            flow["trades_status"]="NO_TRADES"
     return {
         "symbol":symbol.upper(),"timeframe":timeframe,
         "as_of":received.isoformat(),"data_age_seconds":round(age,3),
