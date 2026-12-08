@@ -33,3 +33,29 @@ async def run_bybit_stream(symbol,interval="5",category="linear",*,store=None,st
     await client.run_forever(stop_event)
     return {"symbol":symbol.upper(),"reconnect_count":client.reconnect_count,
             "last_message_at":client.last_message_at,"last_error":client.last_error}
+
+
+async def run_twelvedata_polling(symbols,interval="5min",*,store=None,stop_event=None,poll_seconds=60):
+    """Poll closed metals/FX bars from Twelve Data; API key and plan are operator supplied."""
+    import asyncio
+    from .adapters.twelvedata import TwelveData
+    store=store or HistoricalStore()
+    stop_event=stop_event or asyncio.Event()
+    client=TwelveData()
+    while not stop_event.is_set():
+        for symbol in symbols:
+            if stop_event.is_set(): break
+            try:
+                bars=await asyncio.to_thread(client.bars,symbol,interval,500)
+                store.upsert_bars("TWELVEDATA",symbol,interval,bars)
+                store.record_event("reference_feed_update",{"bar_count":len(bars),"source":"twelvedata"},
+                                   venue="TWELVEDATA",symbol=symbol,
+                                   timestamp=bars[-1]["timestamp"])
+            except Exception as exc:
+                store.record_event("reference_feed_error",{"error":type(exc).__name__},
+                                   venue="TWELVEDATA",symbol=symbol)
+        try:
+            await asyncio.wait_for(stop_event.wait(),timeout=poll_seconds)
+        except asyncio.TimeoutError:
+            pass
+    return {"symbols":list(symbols),"source":"twelvedata","stopped":True}
