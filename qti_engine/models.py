@@ -66,6 +66,7 @@ class PaperPosition:
     planned_risk_usdt: float
     opened_at: str
     status: str = "open"
+    spec_fingerprint: str = ""
 
 
 def utc_now_iso():
