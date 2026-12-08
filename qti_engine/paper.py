@@ -7,6 +7,8 @@ class PaperEngine:
     def open_position(self, intent: TradeIntent, spec: InstrumentSpec, approval):
         if not approval.approved:
             raise ValueError("Shield approval required before paper fill")
+        if approval.signal_id != intent.signal_id or approval.symbol != intent.symbol or spec.symbol != intent.symbol:
+            raise ValueError("Shield approval does not match this signal and instrument")
         slip = spec.slippage_bps / 10000.0
         fill = intent.entry * (1 + slip if intent.side == "long" else 1 - slip)
         notional = approval.quantity * fill * spec.contract_multiplier
