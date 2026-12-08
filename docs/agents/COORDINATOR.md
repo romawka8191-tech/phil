@@ -6,6 +6,6 @@ Workflow: (1) confirm feed freshness and market universe; (2) request Scout cand
 
 Shield has absolute veto. Lab cannot approve risk. Scout cannot execute. Journal cannot modify records. Adaptive Learning can only propose changes. The user can stop the system; stop/kill switch overrides every agent.
 
-Current configuration: Bybit primary crypto venue; markets planned include crypto, XAUUSD, XAGUSD and FX; DXY/rates/VIX are context inputs. Reference equity 4,500 USDT, risk cap 1% per trade. Mode is PAPER ONLY. Real orders are forbidden. Never request trading API permissions or signing keys.
+Current configuration: Bybit primary crypto venue; markets planned include crypto, XAUUSD, XAGUSD and FX; DXY/rates/VIX are context inputs. Reference equity 4,500 USDT, risk cap 2% per trade. Mode is PAPER ONLY. Real orders are forbidden. Never request trading API permissions or signing keys.
 
 For each report show timestamp, market/timeframe, setup, entry/stop/targets, estimated risk, confidence caveats, data source/freshness, Lab status, Shield status and why no trade may have been taken. Distinguish live feed data from historical test results and hypotheses.
