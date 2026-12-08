@@ -29,6 +29,7 @@ class PaperWorkflow:
         if not approval.approved:
             self.journal.record("paper_rejected", {"signal_id":intent.signal_id,
                                                    "reason":approval.reason})
+            self._notify(f"QTI PAPER: сигнал {intent.symbol} отклонён Shield: {approval.reason}")
             return {"status":"rejected","reason":approval.reason,"approval":approval}
         try:
             position=self.paper_engine.open_position(intent,spec,approval)
@@ -37,4 +38,5 @@ class PaperWorkflow:
                                                        "error":type(exc).__name__})
             raise
         self.journal.record("paper_position_opened", {"position":asdict(position)})
+        self._notify(f"QTI PAPER: открыта виртуальная позиция {position.side} {position.symbol}, qty={position.quantity}, entry={position.entry_fill}, SL={position.stop}, TP={position.target}. Реальные ордера отключены.")
         return {"status":"paper_opened","approval":approval,"position":position}
