@@ -2,38 +2,41 @@
 
 Date: 2026-12-08
 
-## Built in the feature branch
-- Isolated venue-neutral `qti_engine/` package; upstream Polymarket `core/` remains separate.
-- Bybit V5 public read-only adapter: closed candles, ticker, order book, recent trades, open interest, funding history, long/short account ratio, active-market discovery and tick/lot metadata.
-- Secondary Yahoo Finance chart adapter for metals, FX and macro-context symbols; it is context data, not a broker-grade execution quote.
-- Technical features: EMA, RSI, ATR, VWAP, MACD, Bollinger, Donchian, OBV, MFI, volume z-score and heuristic regime label.
-- Order-flow features: order-book imbalance, spread, relative wall detection, trade delta, CVD and large exchange-print alerts.
-- Cross-asset return correlation on aligned timestamps.
-- Scout feature snapshot: combines indicators and order-flow context, rejects stale inputs and never emits an executable signal.
-- Shield: 1% risk cap, fees/slippage-aware sizing, daily-loss and aggregate-open-risk limits, data freshness, stop geometry, exact signal binding and instrument-spec fingerprint.
-- Paper simulator, Shield-gated paper workflow, append-only journal and conservative OHLCV replay Lab.
-- Role prompts for Coordinator, Scout, Lab, Shield, Journal and Adaptive Learning.
+## Implemented in feature branch
+- Venue-neutral `qti_engine/` isolated from the upstream Polymarket core.
+- Bybit V5 public REST adapter for closed candles, tickers, order book, recent trades, open interest, funding, long/short ratio and instrument metadata.
+- Bybit public WebSocket client with heartbeat, capped exponential reconnect and a worker that persists confirmed candles and raw market events.
+- SQLite historical OHLCV/event store with ordered retrieval and idempotent candle upserts.
+- Conservative replay Lab plus rolling train/validation-free walk-forward evaluation with chronological training and out-of-sample windows.
+- Twelve Data read-only adapter for XAU/USD, XAG/USD and FX; requires a provider API key and plan supporting the requested symbols/intervals. Yahoo remains secondary context.
+- Technical features: EMA, RSI, ATR, VWAP, MACD, Bollinger, Donchian, OBV, MFI, volume z-score; order-flow imbalance, walls, delta/CVD and large-print alerts.
+- Permission-scoped agent message bus, Coordinator entry point, role prompts and optional JSON-only OpenAI-compatible LLM adapter.
+- Shield-gated paper workflow, append-only journal and optional Telegram notifications on paper decisions/fills.
+- Responsive iPhone dashboard and token-protected read-only FastAPI endpoints.
 
-## Validation
-- Latest branch CI: all 52 isolated tests passed.
-- Dedicated GitHub Actions workflow runs the isolated offline tests under `tests/` on every feature-branch update.
-- A separate full-history validation run completed successfully for upstream `core/validate.py` and the stubbed `core/test_real.py`; these checks were removed from the fast per-commit workflow to avoid repeatedly cloning the large journal history.
-- Bybit and Yahoo adapters are tested with mocked responses; no external market-data request was made by CI.
-- No live order, wallet, signing service or broker credential was connected.
+## Risk policy
+- Reference equity: 4,500 USDT.
+- Risk per trade: 2% = 90 USDT.
+- Aggregate open-risk cap: 2% = 90 USDT, so one full-risk position at a time.
+- Daily realized-loss cap: 2% = 90 USDT.
+- Kill switch defaults ON. Real execution remains disabled.
 
-## Not yet a deployable 24/7 trading service
-- No continuously running worker, WebSocket streaming/reconnect, scheduler or alert delivery.
-- No production historical data store, walk-forward Lab pipeline or full multi-asset portfolio engine.
-- Metals/FX Yahoo data is provisional secondary context; a dependable broker/data vendor feed must be selected before using it for entries.
-- No agent runtime/API orchestration or web/iPhone dashboard yet.
-- No profitability or forecast-accuracy claim.
+## Validation and deployment status
+- Offline CI is configured to install runtime dependencies and run all tests in `tests/`.
+- The new WebSocket, storage, walk-forward, agent-bus, dashboard and notification additions have test coverage; the latest full CI result must be checked after the current commit.
+- No live market feed has been connected or observed by this assistant session. No provider API key, Telegram token or LLM key is stored in the repository.
+- The WebSocket worker and dashboard API are implemented but not running on a persistent server. The dashboard has not been deployed.
+- Twelve Data access depends on the selected subscription and a configured key; provider prices are reference quotes, not broker execution quotes.
+- The agent bus can route deterministic handlers. Model-driven reasoning remains optional until an LLM API key/provider is configured.
+- No profitability, forecast-accuracy or live-readiness claim is made.
 
-## Next implementation order
-1. Add Bybit WebSocket feed manager, heartbeat, reconnect, sequence/freshness checks and rate-limit handling.
-2. Add instrument metadata registry for Bybit spot/linear and metals/FX contract specifications.
-3. Build persistent market-data store and deterministic replay/walk-forward Lab.
-4. Add portfolio state, correlated-risk accounting, paper stop/target monitor and kill-switch service.
-5. Connect role prompts to a Coordinator runtime with strict tool permissions; build the mobile dashboard and alerts.
-6. Run paper observation over enough independent trades and market regimes; publish performance only after costs and drawdown review.
+## Remaining before continuous paper operation
+1. Configure a persistent worker host, database backup and process supervision.
+2. Add verified Bybit instrument metadata refresh and stream sequence/gap monitoring.
+3. Configure and validate Twelve Data access or an approved broker feed for metals/FX.
+4. Configure model-provider credentials only if desired; register role-specific handlers and test outputs.
+5. Configure Telegram bot credentials and alert thresholds.
+6. Secure the dashboard behind HTTPS/private access and deploy the frontend/API.
+7. Run continuous paper observation across independent regimes, then review costs, drawdown, calibration and walk-forward stability.
 
-Live execution remains disabled and is not part of this plan unless the operator later makes a separate explicit decision.
+Live execution is not part of this branch and remains prohibited unless the operator later makes a separate explicit decision.
