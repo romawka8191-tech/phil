@@ -8,13 +8,13 @@ This package is deliberately separate from the protected upstream `core/` folder
 - Quantity calculation from stop distance and contract multiplier.
 - Deterministic paper entry/exit accounting with adverse entry slippage and fees.
 - Read-only Bybit V5 public REST adapter for klines and best bid/ask/last ticker (no API keys or trading permissions).\n- Append-only JSONL event journal.
-- Initial EMA, RSI, ATR, VWAP and volume z-score feature primitives.
+- Initial EMA, RSI, ATR, VWAP and volume z-score feature primitives.\n- Order-book imbalance, spread, relative liquidity-wall detection, and trade delta/CVD primitives.\n- Timestamp-aligned cross-asset return correlation with minimum-overlap checks.\n- Conservative OHLCV replay Lab: next-bar entries, fees/slippage, stop-first handling when stop and target touch in one candle, and exclusion of unresolved end-of-data trades.
 - Offline unit tests.
 
 ## Not implemented yet
 - Bybit public market-data adapter / WebSocket reconnect and freshness monitor.
 - XAUUSD/XAGUSD/FX/DXY data providers and macro calendar.
-- Order-book imbalance, CVD/Delta, absorption, open interest, funding, liquidations, Coinbase premium, Fear & Greed, news classification.
+- Absorption validation, open interest, funding, liquidations, Coinbase premium, Fear & Greed, news classification.\n- Tick-level replay, partial fills, funding accrual, gap-through-stop validation on real venue feeds, and walk-forward orchestration.
 - Historical data store, realistic partial fills, funding accrual, gap-through-stop, latency and walk-forward Lab.
 - Agent orchestration and user-facing UI.
 
