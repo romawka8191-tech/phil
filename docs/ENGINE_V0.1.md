@@ -7,7 +7,7 @@ This package is deliberately separate from the protected upstream `core/` folder
 - Shield risk gate: kill switch ON by default; 4,500 USDT reference equity; maximum 1% planned risk per trade (45 USDT); 2% aggregate open-risk ceiling; 2% daily-loss stop; stale/future data rejection; stop geometry and instrument minimum checks.
 - Cost-aware quantity sizing that includes estimated fees and adverse slippage.
 - Deterministic paper entry/exit accounting with fees and slippage.
-- Read-only Bybit V5 public REST adapter for klines, ticker, order book, recent trades, open interest, funding history and long/short account ratio; no API keys or trading permissions.
+- Read-only Bybit V5 public REST adapter for klines, ticker, order book, recent trades, open interest, funding history and long/short account ratio; no API keys or trading permissions.\n- Secondary Yahoo Finance chart adapter for XAUUSD/XAGUSD/FX and macro-context symbols; it is not an execution-price guarantee and requires independent freshness checks.
 - Append-only JSONL event journal.
 - EMA, RSI, ATR, VWAP, volume z-score, MACD, Bollinger Bands, Donchian Channels, OBV, MFI and heuristic regime labels.
 - Order-book imbalance, spread, relative liquidity-wall detection, trade delta, cumulative volume delta and large exchange-print alerts (not on-chain wallet labels).
