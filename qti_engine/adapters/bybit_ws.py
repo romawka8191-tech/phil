@@ -39,8 +39,11 @@ class BybitWebSocket:
             return await self.connector(_PUBLIC_URLS[self.category])
         try:
             from websockets.asyncio.client import connect
-        except ImportError as exc:
-            raise RuntimeError("Install requirements.txt to enable Bybit WebSocket") from exc
+        except ImportError:
+            try:
+                from websockets.legacy.client import connect
+            except ImportError as exc:
+                raise RuntimeError("Install requirements.txt to enable Bybit WebSocket") from exc
         return await connect(_PUBLIC_URLS[self.category], ping_interval=None,
                              close_timeout=5, max_queue=1000)
 
