@@ -30,6 +30,14 @@ class EngineTests(unittest.TestCase):
         approval = Shield(RiskPolicy(kill_switch=False)).approve(old, self.spec)
         self.assertFalse(approval.approved)
         self.assertEqual(approval.reason, "STALE_OR_FUTURE_DATA")
+    def test_daily_loss_and_portfolio_risk_limits(self):
+        shield=Shield(RiskPolicy(kill_switch=False))
+        daily=shield.approve(self.intent,self.spec,daily_realized_pnl_usdt=-90)
+        self.assertFalse(daily.approved)
+        self.assertEqual(daily.reason,"DAILY_LOSS_LIMIT")
+        portfolio=shield.approve(self.intent,self.spec,open_risk_usdt=46)
+        self.assertFalse(portfolio.approved)
+        self.assertEqual(portfolio.reason,"PORTFOLIO_OPEN_RISK_LIMIT")
     def test_bad_stop_rejected(self):
         bad = TradeIntent(**{**self.intent.to_dict(), "stop":50100})
         approval = Shield(RiskPolicy(kill_switch=False)).approve(bad, self.spec)
