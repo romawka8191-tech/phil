@@ -35,8 +35,9 @@ class YahooChartData:
             try:
                 o=quote_data["open"][i]; h=quote_data["high"][i]; low=quote_data["low"][i]
                 c=quote_data["close"][i]; vol=quote_data["volume"][i]
-                if None in (o,h,low,c,vol):
+                if None in (o,h,low,c):
                     continue
+                vol=0.0 if vol is None else vol
                 o,h,low,c,vol=map(float,(o,h,low,c,vol))
                 if min(o,h,low,c)<=0 or vol<0 or h<max(o,low,c) or low>min(o,c):
                     raise ValueError("invalid OHLCV")
