@@ -8,7 +8,7 @@ This branch adapts the existing Phil repository as a starting point. It is **not
 - Working branch: `quantum-trading-intelligence`
 - Initial mode: paper/research only
 - Starting reference capital: 4,500 USDT
-- Target risk budget: 1% per trade (45 USDT), subject to instrument-specific sizing and hard validation
+- Target risk budget: 2% per trade (90 USDT), subject to instrument-specific sizing and hard validation
 - Primary crypto venue: Bybit
 - Markets in scope: crypto, XAUUSD, XAGUSD, FX; DXY and macro instruments are context inputs
 - Timeframes: M1 through D1 and higher, selected by strategy/regime
@@ -36,7 +36,7 @@ The existing `core/real.py` and Pearl Connect pathway are retained only as upstr
 - No live order route, no signing service, no wallet connection.
 - A missing/stale market feed, invalid stop, unknown contract specification, or failed risk check means **no trade**.
 - Risk is calculated from stop distance and instrument contract specifications, not a fixed lot.
-- The 45 USDT target is a maximum planned loss per trade before additional portfolio/correlation caps; it is not permission to risk 45 USDT on every correlated instrument.
+- The 90 USDT target is a maximum planned loss per trade before additional portfolio/correlation caps; it is not permission to risk 45 USDT on every correlated instrument.
 - Learning cannot use unresolved trades as outcomes, leak future data, or tune on the final holdout set.
 - Every strategy version is immutable and reproducible; promotion requires independent tests and operator approval.
 - A kill switch blocks all new simulated entries and cancels any pending paper intents.
