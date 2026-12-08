@@ -7,7 +7,7 @@ This package is deliberately separate from the protected upstream `core/` folder
 - Shield risk gate: default kill switch ON; 4,500 USDT reference equity; 1% planned risk (45 USDT); 2% aggregate open-risk ceiling; 2% daily-loss stop; stale/future data rejection; stop geometry and instrument minimum checks.
 - Quantity calculation from stop distance and contract multiplier.
 - Deterministic paper entry/exit accounting with adverse entry slippage and fees.
-- Append-only JSONL event journal.
+- Read-only Bybit V5 public REST adapter for klines and best bid/ask/last ticker (no API keys or trading permissions).\n- Append-only JSONL event journal.
 - Initial EMA, RSI, ATR, VWAP and volume z-score feature primitives.
 - Offline unit tests.
 
