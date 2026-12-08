@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#101827">
+<title>Quantum Trading Intelligence</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0b1220;color:#e5edf8}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);max-width:900px;margin-inline:auto}
+header{padding:22px 4px 12px}h1{font-size:23px;margin:0 0 5px}small,.muted{color:#91a2ba}.tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#183c32;color:#9be7c1;font-size:12px}
+.card{background:#121e30;border:1px solid #26364e;border-radius:14px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{font-size:22px;font-weight:700;margin-top:6px}
+label{display:block;font-size:12px;color:#aab8ca;margin:8px 0 5px}input,button{width:100%;padding:12px;border-radius:9px;border:1px solid #344760;background:#0c1728;color:#fff;font-size:16px}
+button{background:#2859a8;border:0;font-weight:600;margin-top:10px}button.secondary{background:#27364c}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}td,th{text-align:right;padding:8px;border-bottom:1px solid #28364b}td:first-child,th:first-child{text-align:left}
+.event{padding:9px 0;border-bottom:1px solid #28364b;font-size:13px;overflow-wrap:anywhere}.error{color:#ff9e9e}
+footer{padding:18px 4px 30px;color:#8797ad;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>Quantum Trading Intelligence</h1><small>Панель мониторинга · Paper Trading</small><p><span class="tag">Реальные ордера отключены</span></p></header>
+<section class="card">
+ <label for="token">Ключ доступа к панели</label><input id="token" type="password" autocomplete="off" placeholder="Введи QTI_DASHBOARD_TOKEN">
+ <div class="row"><button id="save">Подключиться</button><button class="secondary" id="refresh">Обновить</button></div>
+ <p id="status" class="muted">Ожидает подключения</p>
+</section>
+<section class="grid">
+ <div class="card"><small>Капитал модели</small><div class="metric" id="equity">—</div></div>
+ <div class="card"><small>Риск на сделку</small><div class="metric" id="risk">—</div></div>
+ <div class="card"><small>Режим</small><div class="metric" id="mode">—</div></div>
+ <div class="card"><small>История свечей</small><div class="metric" id="bars-count">—</div></div>
+</section>
+<section class="card"><h3>Исторические свечи</h3><div class="row"><input id="symbol" value="BTCUSDT" aria-label="Символ"><input id="tf" value="5" aria-label="Таймфрейм"></div><button id="load-bars">Загрузить историю</button><div class="scroll"><table><thead><tr><th>Время UTC</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Vol</th></tr></thead><tbody id="bars"></tbody></table></div></section>
+<section class="card"><h3>Журнал событий</h3><div id="events" class="muted">Нет загруженных событий</div></section>
+<footer>Панель только для чтения. Она не отправляет ордера и не управляет биржевым аккаунтом. Не публикуй ключ доступа.</footer>
+<script>
+const $=id=>document.getElementById(id);let token=sessionStorage.getItem("qti_token")||"";$("token").value=token;
+async function api(path){const r=await fetch(path,{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw Error("API "+r.status+": "+(await r.text()).slice(0,180));return r.json()}
+function fmt(x){return Number(x).toLocaleString("ru-RU",{maximumFractionDigits:4})}
+async function refresh(){if(!token)throw Error("Сначала введи ключ доступа");const s=await api("/api/status");$("equity").textContent=fmt(s.equity_usdt)+" USDT";$("risk").textContent=fmt(s.risk_per_trade_usdt)+" USDT ("+(s.risk_per_trade_pct*100)+"%)";$("mode").textContent=s.mode;$("status").textContent="Подключено · реальные ордера отключены";const e=await api("/api/events?limit=30");$("events").innerHTML=e.events.length?e.events.map(x=>'<div class="event"><b>'+x.event_type+'</b><br><span class="muted">'+x.timestamp+'</span><br>'+x.symbol+'</div>').join(""):"Событий пока нет";}
+async function loadBars(){const symbol=$("symbol").value.toUpperCase(),tf=$("tf").value;const d=await api("/api/bars?symbol="+encodeURIComponent(symbol)+"&timeframe="+encodeURIComponent(tf)+"&limit=100");$("bars-count").textContent=d.bars.length;$("bars").innerHTML=d.bars.slice(-50).reverse().map(b=>'<tr><td>'+b.timestamp+'</td><td>'+fmt(b.open)+'</td><td>'+fmt(b.high)+'</td><td>'+fmt(b.low)+'</td><td>'+fmt(b.close)+'</td><td>'+fmt(b.volume)+'</td></tr>').join("");}
+$("save").onclick=async()=>{token=$("token").value.trim();sessionStorage.setItem("qti_token",token);try{await refresh()}catch(e){$("status").textContent=e.message;$("status").className="error"}};
+$("refresh").onclick=async()=>{try{await refresh();await loadBars()}catch(e){$("status").textContent=e.message;$("status").className="error"}};
+$("load-bars").onclick=async()=>{try{await loadBars()}catch(e){$("status").textContent=e.message;$("status").className="error"}};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/service-worker.js").catch(()=>{});
+</script>
+</body></html>
