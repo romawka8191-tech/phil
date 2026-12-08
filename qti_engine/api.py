@@ -20,6 +20,9 @@ def create_app(store_path=None,token=None):
     @app.get("/")
     def home():
         return FileResponse(dashboard)
+    @app.get("/service-worker.js")
+    def service_worker():
+        return FileResponse(dashboard.parent/"service-worker.js",media_type="application/javascript")
     @app.get("/api/health")
     def health():
         return {"ok":True,"service":"qti-dashboard-api"}
