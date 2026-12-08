@@ -28,8 +28,7 @@ class OpenAIChatAgent:
         user=json.dumps(payload,ensure_ascii=False,sort_keys=True,default=str)
         body={"model":self.model,"temperature":0,"response_format":{"type":"json_object"},
               "messages":[{"role":"system","content":system},
-                          {"role":"user","content":"Return a JSON object only. Input data:
-"+user}]}
+                          {"role":"user","content":"Return a JSON object only. Input data: "+user}]}
         request=Request(self.base_url+"/chat/completions",data=json.dumps(body).encode(),
                         headers={"Authorization":"Bearer "+self.api_key,
                                  "Content-Type":"application/json"})
