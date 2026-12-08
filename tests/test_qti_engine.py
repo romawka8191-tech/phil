@@ -41,5 +41,17 @@ class EngineTests(unittest.TestCase):
         bars=[{"high":2,"low":1,"close":2,"volume":10}]
         self.assertAlmostEqual(vwap(bars), 5/3)
 
+
+    def test_extended_indicators(self):
+        from qti_engine.indicators import macd, bollinger, donchian, obv, mfi, classify_regime
+        closes=[float(100+i) for i in range(40)]
+        bars=[{"open":x,"high":x+1,"low":x-1,"close":x,"volume":10} for x in closes]
+        self.assertIsNotNone(macd(closes))
+        self.assertGreater(bollinger(closes)["upper"],bollinger(closes)["lower"])
+        self.assertEqual(donchian(bars,10)["upper"],140.0)
+        self.assertGreater(obv(bars),0)
+        self.assertEqual(mfi(bars),100.0)
+        self.assertEqual(classify_regime(30,0.5),"trend")
+
 if __name__ == "__main__":
     unittest.main()
