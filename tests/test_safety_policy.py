@@ -12,4 +12,8 @@ class SafetyPolicyTests(unittest.TestCase):
         self.assertIs(cfg["real_trading_enabled"],False)
         self.assertIs(cfg["kill_switch_default"],True)
         self.assertIsNone(cfg["live_execution_adapter"])
+        self.assertEqual(cfg["reference_equity_usdt"],4500.0)
+        self.assertEqual(cfg["risk_per_trade_pct"],0.01)
+        self.assertEqual(cfg["max_open_risk_pct"],0.02)
+        self.assertEqual(cfg["max_daily_loss_pct"],0.02)
 if __name__=="__main__": unittest.main()
