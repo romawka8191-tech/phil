@@ -24,7 +24,8 @@ class WorkflowTests(unittest.TestCase):
         rows=[json.loads(x) for x in self.journal.path.read_text().splitlines()]
         self.assertEqual([x["event_type"] for x in rows],["signal_received","shield_decision","paper_rejected"])
     def test_approved_intent_opens_only_paper_position(self):
-        workflow=PaperWorkflow(shield=Shield(RiskPolicy(kill_switch=False)),journal=self.journal)
+        notifier=self.FakeNotifier()
+        workflow=PaperWorkflow(shield=Shield(RiskPolicy(kill_switch=False)),journal=self.journal,notifier=notifier)
         result=workflow.process(self.intent,self.spec)
         self.assertEqual(result["status"],"paper_opened")
         self.assertEqual(result["position"].symbol,"BTCUSDT")
