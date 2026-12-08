@@ -14,8 +14,8 @@ Date: 2026-12-08
 - Role prompts for Coordinator, Scout, Lab, Shield, Journal and Adaptive Learning.
 
 ## Validation
-- Dedicated GitHub Actions workflow runs offline tests for `tests/`, upstream `core/validate.py`, and the stubbed `core/test_real.py`.
-- At least one full run of the isolated package tests and upstream safety checks completed successfully. Later additions are being checked by the current branch workflow.
+- Dedicated GitHub Actions workflow runs the isolated offline tests under `tests/` on every feature-branch update.
+- A separate full-history validation run completed successfully for upstream `core/validate.py` and the stubbed `core/test_real.py`; these checks were removed from the fast per-commit workflow to avoid repeatedly cloning the large journal history.
 - Bybit and Yahoo adapters are tested with mocked responses; no external market-data request was made by CI.
 - No live order, wallet, signing service or broker credential was connected.
 
