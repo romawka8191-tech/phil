@@ -15,6 +15,10 @@ async def main():
         except NotImplementedError: pass
     tasks=[asyncio.create_task(run_bybit_stream(s,interval,category,stop_event=stop))
            for s in symbols]
+    refs=[x.strip() for x in os.getenv("QTI_REFERENCE_SYMBOLS","XAU/USD,XAG/USD,EUR/USD,GBP/USD,USD/JPY").split(",") if x.strip()]
+    if os.getenv("TWELVEDATA_API_KEY") and refs:
+        tasks.append(asyncio.create_task(run_twelvedata_polling(refs,
+            os.getenv("QTI_REFERENCE_INTERVAL","5min"),stop_event=stop)))
     try:
         await asyncio.gather(*tasks)
     finally:
