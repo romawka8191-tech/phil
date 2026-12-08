@@ -79,7 +79,7 @@ def large_trade_alerts(trades, contract_multiplier=1.0,
         raise ValueError("thresholds must be positive")
     labels=("notable","large","very_large","whale")
     alerts=[]
-    for trade in trades:
+    for trade in sorted(trades,key=lambda x:x.get("timestamp","")):
         price=float(trade["price"]); qty=float(trade["qty"])
         if not math.isfinite(price) or not math.isfinite(qty) or price<=0 or qty<0:
             raise ValueError("invalid trade print")
