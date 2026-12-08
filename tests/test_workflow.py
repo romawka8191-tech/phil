@@ -7,7 +7,7 @@ from qti_engine.models import InstrumentSpec,TradeIntent
 from qti_engine.shield import Shield,RiskPolicy
 from qti_engine.journal import Journal
 from qti_engine.workflow import PaperWorkflow
-class WorkflowTests(unittest.TestCase):
+class WorkflowTests(unittest.TestCase):\n    class FakeNotifier:\n        def __init__(self): self.messages=[]\n        def send(self,message): self.messages.append(message)
     def setUp(self):
         now=datetime.now(timezone.utc).isoformat()
         self.intent=TradeIntent("wf-1","BTCUSDT","long",50000,49500,51000,"M5","demo","1",now,now)
@@ -24,7 +24,7 @@ class WorkflowTests(unittest.TestCase):
         workflow=PaperWorkflow(shield=Shield(RiskPolicy(kill_switch=False)),journal=self.journal)
         result=workflow.process(self.intent,self.spec)
         self.assertEqual(result["status"],"paper_opened")
-        self.assertEqual(result["position"].symbol,"BTCUSDT")
+        self.assertEqual(result["position"].symbol,"BTCUSDT")\n        self.assertEqual(len(notifier.messages),1)\n        self.assertIn("Реальные ордера отключены",notifier.messages[0])
         rows=[json.loads(x) for x in self.journal.path.read_text().splitlines()]
         self.assertEqual(rows[-1]["event_type"],"paper_position_opened")
 if __name__=="__main__": unittest.main()
