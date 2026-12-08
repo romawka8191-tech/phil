@@ -1,25 +1,29 @@
 # QTI engine v0.1 — first isolated core
 
-This package is deliberately separate from the protected upstream `core/` folder. It is a venue-neutral foundation for multi-asset research and paper simulation; it does not call Bybit or any broker.
+This package is deliberately separate from the protected upstream `core/` folder. It is a venue-neutral foundation for multi-asset research and paper simulation. It does not call broker order endpoints.
 
 ## Implemented
-- Normalized instrument and trade-intent models, with contract multiplier, quantity step, minimum quantity/notional, fee and slippage metadata.
-- Shield risk gate: default kill switch ON; 4,500 USDT reference equity; 1% planned risk (45 USDT); 2% aggregate open-risk ceiling; 2% daily-loss stop; stale/future data rejection; stop geometry and instrument minimum checks.
-- Quantity calculation from stop distance and contract multiplier.
-- Deterministic paper entry/exit accounting with adverse entry slippage and fees.
-- Read-only Bybit V5 public REST adapter for klines and best bid/ask/last ticker (no API keys or trading permissions).\n- Append-only JSONL event journal.
-- Initial EMA, RSI, ATR, VWAP and volume z-score feature primitives.\n- Order-book imbalance, spread, relative liquidity-wall detection, and trade delta/CVD primitives.\n- Timestamp-aligned cross-asset return correlation with minimum-overlap checks.\n- Conservative OHLCV replay Lab: next-bar entries, fees/slippage, stop-first handling when stop and target touch in one candle, and exclusion of unresolved end-of-data trades.
-- Offline unit tests.
+- Normalized instrument and trade-intent models, including contract multiplier, quantity step, minimum quantity/notional, fees and slippage.
+- Shield risk gate: kill switch ON by default; 4,500 USDT reference equity; maximum 1% planned risk per trade (45 USDT); 2% aggregate open-risk ceiling; 2% daily-loss stop; stale/future data rejection; stop geometry and instrument minimum checks.
+- Cost-aware quantity sizing that includes estimated fees and adverse slippage.
+- Deterministic paper entry/exit accounting with fees and slippage.
+- Read-only Bybit V5 public REST adapter for klines and best bid/ask/last ticker; no API keys or trading permissions.
+- Append-only JSONL event journal.
+- EMA, RSI, ATR, VWAP and volume z-score feature primitives.
+- Order-book imbalance, spread, relative liquidity-wall detection and trade delta/CVD primitives.
+- Timestamp-aligned cross-asset return correlation with minimum-overlap checks.
+- Conservative OHLCV replay Lab: next-bar entries, fees/slippage, stop-first handling when stop and target touch in one candle, and exclusion of unresolved end-of-data trades.
+- Offline unit tests and a dedicated branch CI workflow.
 
 ## Not implemented yet
-- Bybit public market-data adapter / WebSocket reconnect and freshness monitor.
+- Bybit WebSocket streaming, reconnect logic, heartbeat and feed freshness monitor.
 - XAUUSD/XAGUSD/FX/DXY data providers and macro calendar.
-- Absorption validation, open interest, funding, liquidations, Coinbase premium, Fear & Greed, news classification.\n- Tick-level replay, partial fills, funding accrual, gap-through-stop validation on real venue feeds, and walk-forward orchestration.
-- Historical data store, realistic partial fills, funding accrual, gap-through-stop, latency and walk-forward Lab.
-- Agent orchestration and user-facing UI.
+- Absorption validation, open interest, funding, liquidations, Coinbase premium, Fear & Greed and news classification.
+- Tick-level replay, partial fills, funding accrual, latency modelling and walk-forward orchestration.
+- Historical data store, agent orchestration and user-facing UI.
 
 ## Safety
-No exchange credentials, signing, order endpoint, or live execution adapter exists in this package. The Shield kill switch defaults ON. Turning it OFF in a local unit test only allows simulated paper calculations; it does not enable exchange trading.
+No exchange credentials, signing service, wallet, live order endpoint or live execution adapter exists in this package. The Shield kill switch defaults ON. Turning it OFF in a unit test only allows simulated paper calculations; it does not enable exchange trading.
 
 ## Run offline tests
-`python -m unittest discover -s tests -p 'test_qti_engine.py' -v`
+`python -m unittest discover -s tests -p 'test_*.py' -v`
