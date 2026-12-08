@@ -9,9 +9,17 @@ class PaperWorkflow:
     def __init__(self, shield=None, paper_engine=None, journal=None, notifier=None):
         self.shield=shield or Shield()
         self.paper_engine=paper_engine or PaperEngine()
-        self.journal=journal or Journal()\n        self.notifier=notifier
+        self.journal=journal or Journal()
+        self.notifier=notifier
 
-    def _notify(self,text):\n        if self.notifier is None: return\n        try:\n            self.notifier.send(text)\n        except Exception as exc:\n            self.journal.record("notification_error", {"error":type(exc).__name__})\n\n    def process(self, intent: TradeIntent, spec: InstrumentSpec, open_risk_usdt=0.0,
+    def _notify(self,text):
+        if self.notifier is None: return
+        try:
+            self.notifier.send(text)
+        except Exception as exc:
+            self.journal.record("notification_error", {"error":type(exc).__name__})
+
+    def process(self, intent: TradeIntent, spec: InstrumentSpec, open_risk_usdt=0.0,
                 daily_realized_pnl_usdt=0.0):
         self.journal.record("signal_received", {"intent":intent.to_dict(),
                                                 "instrument_spec":asdict(spec)})
