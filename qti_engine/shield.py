@@ -31,12 +31,13 @@ class Shield:
             return RiskApproval(False, reason)
         if p.kill_switch:
             return reject("KILL_SWITCH_ON")
-        if not math.isfinite(p.equity_usdt) or p.equity_usdt <= 0:
+        if not math.isfinite(p.equity_usdt) or not 0 < p.equity_usdt <= 4500.0:
             return reject("INVALID_EQUITY")
         if (not math.isfinite(p.risk_per_trade_pct) or not 0 < p.risk_per_trade_pct <= 0.01
                 or not math.isfinite(p.max_open_risk_pct) or not 0 < p.max_open_risk_pct <= 0.02
                 or not math.isfinite(p.max_daily_loss_pct) or not 0 < p.max_daily_loss_pct <= 0.02
-                or p.max_data_age_seconds <= 0):
+                or not math.isfinite(p.max_data_age_seconds)
+                or not 0 < p.max_data_age_seconds <= 120):
             return reject("INVALID_RISK_POLICY")
         if intent.symbol != spec.symbol:
             return reject("INSTRUMENT_MISMATCH")
