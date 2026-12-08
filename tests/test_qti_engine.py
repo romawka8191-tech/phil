@@ -25,6 +25,11 @@ class EngineTests(unittest.TestCase):
         position = PaperEngine().open_position(self.intent, self.spec, approval)
         self.assertGreater(position.entry_fill, self.intent.entry)
         self.assertEqual(position.status, "open")
+    def test_approval_cannot_be_reused_for_another_signal(self):
+        shield=Shield(RiskPolicy(kill_switch=False))
+        approval=shield.approve(self.intent,self.spec)
+        other=TradeIntent(**{**self.intent.to_dict(),"signal_id":"different-signal"})
+        with self.assertRaises(ValueError): PaperEngine().open_position(other,self.spec,approval)
     def test_stale_data_rejected(self):
         old = TradeIntent(**{**self.intent.to_dict(), "data_timestamp":"2000-01-01T00:00:00+00:00"})
         approval = Shield(RiskPolicy(kill_switch=False)).approve(old, self.spec)
