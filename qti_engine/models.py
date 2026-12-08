@@ -1,5 +1,7 @@
 """Venue-neutral models. No Polymarket types or execution credentials live here."""
 from dataclasses import dataclass, asdict
+import hashlib
+import json
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -15,6 +17,10 @@ class InstrumentSpec:
     min_notional: float = 5.0
     fee_rate: float = 0.001
     slippage_bps: float = 2.0
+
+    def fingerprint(self):
+        raw=json.dumps(asdict(self),sort_keys=True,separators=(",",":"))
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 @dataclass(frozen=True)
 class TradeIntent:
@@ -44,6 +50,7 @@ class RiskApproval:
     notional_usdt: float = 0.0
     signal_id: str = ""
     symbol: str = ""
+    spec_fingerprint: str = ""
 
 @dataclass
 class PaperPosition:
