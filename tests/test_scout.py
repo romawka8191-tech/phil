@@ -37,6 +37,13 @@ class ScoutTests(unittest.TestCase):
         trades=[{"timestamp":old,"side":"Buy","qty":2,"price":109.8}]
         result=build_snapshot("BTCUSDT","M5",self.bars,now,trades=trades)
         self.assertEqual(result["orderflow"]["trades_status"],"STALE_SKIPPED")
+    def test_stale_orderbook_and_trades_rejected(self):
+        now=datetime.now(timezone.utc).isoformat()
+        old=(datetime.now(timezone.utc)-timedelta(minutes=5)).isoformat()
+        stale_book={"bids":[[109.7,10]],"asks":[[109.8,5]],"timestamp":old}
+        with self.assertRaises(ValueError): build_snapshot("BTCUSDT","M5",self.bars,now,orderbook=stale_book)
+        stale_trade=[{"timestamp":old,"side":"Buy","qty":1,"price":109.8}]
+        with self.assertRaises(ValueError): build_snapshot("BTCUSDT","M5",self.bars,now,trades=stale_trade)
     def test_non_chronological_bars_rejected(self):
         now=datetime.now(timezone.utc).isoformat()
         bars=list(self.bars); bars[-1]=dict(bars[-2])
