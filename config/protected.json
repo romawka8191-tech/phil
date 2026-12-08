@@ -1,7 +1,7 @@
 {
-  "_comment": "PROTECTED — the trading agent may not edit this file or anything in core/. Changes here are made by the human operator only.",
-  "sim_bankroll_usd": 1000.0,
-  "max_stake_usd": 10.0,
+  "_comment": "QUANTUM TRADING INTELLIGENCE fork: real-money execution is disabled. Do not enable it. Initial work is research and paper-trading only; market-specific risk controls must be implemented and tested before any execution adapter exists.",
+  "sim_bankroll_usd": 1000,
+  "max_stake_usd": 10,
   "max_open_positions": 60,
   "max_new_positions_per_cycle": 15,
   "banned_question_patterns": [
@@ -20,12 +20,14 @@
     "max_batches_per_day": 180,
     "max_pool_after_strata": 400
   },
-  "real_trading_enabled": true,
+  "real_trading_enabled": false,
   "real": {
-    "_comment": "Caps for real execution via Pearl Connect (laptop only). Hard ceilings live in core/validate.py; raising them is a protected-core edit by design.",
-    "max_stake_usd": 1.0,
+    "_comment": "DISABLED: retained only for upstream compatibility. No real orders are permitted in this project. Do not configure credentials or signer services.",
+    "max_stake_usd": 1,
     "max_open_positions": 10,
-    "daily_stake_cap_usd": 5.0,
-    "allowed_edge_classes": ["cross-market"]
+    "daily_stake_cap_usd": 5,
+    "allowed_edge_classes": [
+      "cross-market"
+    ]
   }
 }
