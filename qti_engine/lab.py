@@ -1,9 +1,9 @@
 """Conservative OHLCV replay Lab. Signals are formed before the next bar opens."""
 import math
 
-def run_backtest(bars, signal_fn, spec, starting_equity=4500.0, risk_pct=0.02):
-    if len(bars) < 3 or starting_equity <= 0 or not 0 < risk_pct <= 0.02:
-        raise ValueError("need >=3 bars, positive equity, and risk_pct in (0, 2%]")
+def run_backtest(bars, signal_fn, spec, starting_equity=4500.0, risk_pct=0.02, start_index=1):
+    if (len(bars) < 3 or not math.isfinite(starting_equity) or starting_equity <= 0\n            or not math.isfinite(risk_pct) or not 0 < risk_pct <= 0.02\n            or not isinstance(start_index,int) or not 1 <= start_index < len(bars)-1):
+        raise ValueError("invalid bars, equity, risk_pct or start_index")
     required=("open","high","low","close","volume")
     for bar in bars:
         if any(k not in bar for k in required): raise ValueError("malformed OHLCV bar")
@@ -15,9 +15,9 @@ def run_backtest(bars, signal_fn, spec, starting_equity=4500.0, risk_pct=0.02):
     if (not math.isfinite(spec.qty_step) or spec.qty_step<=0 or not math.isfinite(spec.price_tick)
             or spec.price_tick<=0 or not math.isfinite(spec.fee_rate) or spec.fee_rate<0
             or not math.isfinite(spec.slippage_bps) or spec.slippage_bps<0
-            or not math.isfinite(spec.contract_multiplier) or spec.contract_multiplier<=0):
+            or not math.isfinite(spec.contract_multiplier) or spec.contract_multiplier<=0\n            or not math.isfinite(spec.min_qty) or spec.min_qty<=0\n            or not math.isfinite(spec.min_notional) or spec.min_notional<=0):
         raise ValueError("invalid instrument cost or contract specification")
-    equity=float(starting_equity); peak=equity; max_dd=0.0; trades=[]; i=1
+    equity=float(starting_equity); peak=equity; max_dd=0.0; trades=[]; i=start_index
     slip=spec.slippage_bps/10000.0; mult=spec.contract_multiplier
     while i < len(bars)-1:
         signal=signal_fn(bars[:i])
