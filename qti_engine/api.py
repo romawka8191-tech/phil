@@ -20,7 +20,7 @@ def create_app(store_path=None,token=None):
     @app.get("/")
     def home():
         return FileResponse(dashboard)
-    @app.get("/service-worker.js")
+    @app.get("/manifest.webmanifest")\n    def manifest():\n        return FileResponse(dashboard.parent/"manifest.webmanifest",media_type="application/manifest+json")\n    @app.get("/service-worker.js")
     def service_worker():
         return FileResponse(dashboard.parent/"service-worker.js",media_type="application/javascript")
     @app.get("/api/health")
