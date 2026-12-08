@@ -38,8 +38,36 @@ footer{padding:18px 4px 30px;color:#8797ad;font-size:12px}
 const $=id=>document.getElementById(id);let token=sessionStorage.getItem("qti_token")||"";$("token").value=token;
 async function api(path){const r=await fetch(path,{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw Error("API "+r.status+": "+(await r.text()).slice(0,180));return r.json()}
 function fmt(x){return Number(x).toLocaleString("ru-RU",{maximumFractionDigits:4})}
-async function refresh(){if(!token)throw Error("Сначала введи ключ доступа");const s=await api("/api/status");$("equity").textContent=fmt(s.equity_usdt)+" USDT";$("risk").textContent=fmt(s.risk_per_trade_usdt)+" USDT ("+(s.risk_per_trade_pct*100)+"%)";$("mode").textContent=s.mode;$("status").textContent="Подключено · реальные ордера отключены";const e=await api("/api/events?limit=30");$("events").innerHTML=e.events.length?e.events.map(x=>'<div class="event"><b>'+x.event_type+'</b><br><span class="muted">'+x.timestamp+'</span><br>'+x.symbol+'</div>').join(""):"Событий пока нет";}
-async function loadBars(){const symbol=$("symbol").value.toUpperCase(),tf=$("tf").value;const d=await api("/api/bars?symbol="+encodeURIComponent(symbol)+"&timeframe="+encodeURIComponent(tf)+"&limit=100");$("bars-count").textContent=d.bars.length;$("bars").innerHTML=d.bars.slice(-50).reverse().map(b=>'<tr><td>'+b.timestamp+'</td><td>'+fmt(b.open)+'</td><td>'+fmt(b.high)+'</td><td>'+fmt(b.low)+'</td><td>'+fmt(b.close)+'</td><td>'+fmt(b.volume)+'</td></tr>').join("");}
+async function refresh(){
+ if(!token)throw Error("Сначала введи ключ доступа");
+ const s=await api("/api/status");
+ $("equity").textContent=fmt(s.equity_usdt)+" USDT";
+ $("risk").textContent=fmt(s.risk_per_trade_usdt)+" USDT ("+(s.risk_per_trade_pct*100)+"%)";
+ $("mode").textContent=s.mode;
+ $("status").textContent="Подключено · реальные ордера отключены";
+ const e=await api("/api/events?limit=30"),root=$("events");
+ root.replaceChildren();
+ if(!e.events.length){root.textContent="Событий пока нет";return;}
+ for(const x of e.events){
+  const d=document.createElement("div"),b=document.createElement("b"),t=document.createElement("span");
+  d.className="event";b.textContent=x.event_type;t.className="muted";t.textContent=x.timestamp;
+  d.append(b,document.createElement("br"),t,document.createElement("br"),document.createTextNode(x.symbol||""));
+  root.append(d);
+ }
+}
+async function loadBars(){
+ const symbol=$("symbol").value.toUpperCase(),tf=$("tf").value;
+ const d=await api("/api/bars?symbol="+encodeURIComponent(symbol)+"&timeframe="+encodeURIComponent(tf)+"&limit=100");
+ $("bars-count").textContent=d.bars.length;
+ const root=$("bars");root.replaceChildren();
+ for(const b of d.bars.slice(-50).reverse()){
+  const tr=document.createElement("tr");
+  for(const value of [b.timestamp,b.open,b.high,b.low,b.close,b.volume]){
+   const td=document.createElement("td");td.textContent=typeof value==="number"?fmt(value):String(value);tr.append(td);
+  }
+  root.append(tr);
+ }
+}
 $("save").onclick=async()=>{token=$("token").value.trim();sessionStorage.setItem("qti_token",token);try{await refresh()}catch(e){$("status").textContent=e.message;$("status").className="error"}};
 $("refresh").onclick=async()=>{try{await refresh();await loadBars()}catch(e){$("status").textContent=e.message;$("status").className="error"}};
 $("load-bars").onclick=async()=>{try{await loadBars()}catch(e){$("status").textContent=e.message;$("status").className="error"}};
