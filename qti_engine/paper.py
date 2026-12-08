@@ -20,14 +20,15 @@ class PaperEngine:
             side=intent.side, quantity=approval.quantity, entry_fill=fill,
             stop=intent.stop, target=intent.target, fees_paid=fees,
             planned_risk_usdt=approval.planned_risk_usdt,
-            opened_at=utc_now_iso())
+            opened_at=utc_now_iso(), spec_fingerprint=spec.fingerprint())
 
     @staticmethod
     def close_position(position: PaperPosition, exit_price: float, spec: InstrumentSpec,
                        reason: str):
         if position.status != "open" or not math.isfinite(exit_price) or exit_price <= 0:
             raise ValueError("Position is not open or exit price is invalid")
-        if position.symbol != spec.symbol or not math.isfinite(spec.fee_rate) or spec.fee_rate < 0:
+        if (position.symbol != spec.symbol or position.spec_fingerprint != spec.fingerprint()
+                or not math.isfinite(spec.fee_rate) or spec.fee_rate < 0):
             raise ValueError("Exit instrument or fee specification mismatch")
         gross = ((exit_price - position.entry_fill) if position.side == "long"
                  else (position.entry_fill - exit_price)) * position.quantity * spec.contract_multiplier
