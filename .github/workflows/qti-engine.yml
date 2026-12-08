@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [quantum-trading-intelligence]
 
+concurrency:
+  group: qti-engine-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
