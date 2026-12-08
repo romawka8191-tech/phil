@@ -17,6 +17,7 @@ class InstrumentSpec:
     min_notional: float = 5.0
     fee_rate: float = 0.001
     slippage_bps: float = 2.0
+    price_tick: float = 0.0001
 
     def fingerprint(self):
         raw=json.dumps(asdict(self),sort_keys=True,separators=(",",":"))
