@@ -17,8 +17,8 @@ def build_snapshot(symbol, timeframe, bars, data_received_at, orderbook=None,
     """Build a reproducible snapshot from already-fetched, timestamped market data."""
     if not symbol or not timeframe or len(bars)<50:
         raise ValueError("symbol/timeframe and at least 50 OHLCV bars are required")
-    if max_age_seconds<=0:
-        raise ValueError("max_age_seconds must be positive")
+    if not math.isfinite(max_age_seconds) or max_age_seconds<=0:
+        raise ValueError("max_age_seconds must be finite and positive")
     received=_parse_time(data_received_at)
     age=(datetime.now(timezone.utc)-received).total_seconds()
     if age < -5 or age > max_age_seconds:
@@ -60,11 +60,20 @@ def build_snapshot(symbol, timeframe, bars, data_received_at, orderbook=None,
     }
     flow={}
     if orderbook is not None:
+        if not orderbook.get("timestamp"):
+            raise ValueError("order book timestamp is required")
+        book_age=(datetime.now(timezone.utc)-_parse_time(orderbook["timestamp"])).total_seconds()
+        if book_age < -5 or book_age > max_age_seconds:
+            raise ValueError("order book snapshot is stale or future-dated")
+        flow["book_age_seconds"]=round(book_age,3)
         flow["book"]=order_book_metrics(orderbook["bids"],orderbook["asks"])
         flow["bid_walls"]=detect_liquidity_walls(orderbook["bids"],"bid")
         flow["ask_walls"]=detect_liquidity_walls(orderbook["asks"],"ask")
         flow["book_timestamp"]=orderbook.get("timestamp")
     if trades is not None:
+        if trades:
+            newest=max(_parse_time(t["timestamp"]) for t in trades if t.get("timestamp"))
+            flow["trade_age_seconds"]=round((datetime.now(timezone.utc)-newest).total_seconds(),3)
         flow["delta"]=trade_delta(trades)
         flow["cvd"]=cumulative_delta(trades)
         flow["large_prints"]=large_trade_alerts(trades)
