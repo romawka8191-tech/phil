@@ -1,7 +1,7 @@
 """Read-only Bybit V5 public market data adapter; no keys and no order methods."""
 import json
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -32,9 +32,23 @@ class BybitPublicData:
             result["_server_time_ms"]=payload.get("time")
         return result
 
-    def klines(self, symbol, interval="5", category="spot", limit=200):
+    @staticmethod
+    def _candle_end(start, interval):
+        if interval.isdigit() and int(interval) in (1,3,5,15,30,60,120,240,360,720):
+            return start+timedelta(minutes=int(interval))
+        if interval=="D": return start+timedelta(days=1)
+        if interval=="W": return start+timedelta(days=7)
+        if interval=="M":
+            year=start.year+(1 if start.month==12 else 0)
+            month=1 if start.month==12 else start.month+1
+            return datetime(year,month,1,tzinfo=timezone.utc)
+        raise ValueError("unsupported Bybit kline interval")
+
+    def klines(self, symbol, interval="5", category="spot", limit=200, include_open_candle=False):
         if category not in _ALLOWED:
             raise ValueError("category must be spot, linear or inverse")
+        if interval not in {"1","3","5","15","30","60","120","240","360","720","D","W","M"}:
+            raise ValueError("unsupported Bybit kline interval")
         if not symbol or not symbol.isalnum() or not (1 <= int(limit) <= 1000):
             raise ValueError("invalid symbol or limit")
         result = self._get("/v5/market/kline", {"category": category, "symbol": symbol.upper(),
@@ -47,7 +61,10 @@ class BybitPublicData:
             if not isinstance(row, list) or len(row) < 6:
                 raise MarketDataError("Malformed candle row")
             try:
-                ts = datetime.fromtimestamp(int(row[0]) / 1000, tz=timezone.utc).isoformat()
+                start = datetime.fromtimestamp(int(row[0]) / 1000, tz=timezone.utc)
+                if not include_open_candle and datetime.now(timezone.utc) < self._candle_end(start,interval):
+                    continue
+                ts = start.isoformat()
                 o, h, low, c, volume = map(float, row[1:6])
             except (TypeError, ValueError, OverflowError) as exc:
                 raise MarketDataError("Non-numeric candle data") from exc
@@ -55,6 +72,8 @@ class BybitPublicData:
                 raise MarketDataError("Invalid OHLCV values")
             bars.append({"timestamp": ts, "open": o, "high": h, "low": low,
                          "close": c, "volume": volume, "source": "bybit_v5"})
+        if not bars:
+            raise MarketDataError("No closed Bybit candles available")
         return bars
 
     def ticker(self, symbol, category="spot"):
