@@ -80,11 +80,10 @@ def build_snapshot(symbol, timeframe, bars, data_received_at, orderbook=None,
                 raise ValueError("trade snapshot is future-dated")
             flow["trade_age_seconds"]=round(trade_age,3)
             if trade_age > max_age_seconds:
-                flow["trades_status"]="STALE_SKIPPED"
-            else:
-                flow["delta"]=trade_delta(trades)
-                flow["cvd"]=cumulative_delta(trades)
-                flow["large_prints"]=large_trade_alerts(trades)
+                raise ValueError("trade snapshot is stale")
+            flow["delta"]=trade_delta(trades)
+            flow["cvd"]=cumulative_delta(trades)
+            flow["large_prints"]=large_trade_alerts(trades)
         else:
             flow["trades_status"]="NO_TRADES"
     return {
