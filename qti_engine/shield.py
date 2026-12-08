@@ -47,10 +47,6 @@ class Shield:
             units=level/spec.price_tick
             if abs(units-round(units))>1e-7:
                 return reject("PRICE_NOT_ON_TICK")
-        for level in (intent.entry, intent.stop, intent.target):
-            ticks=level/spec.price_tick
-            if abs(ticks-round(ticks))>1e-6:
-                return reject("PRICE_NOT_ALIGNED_TO_TICK")
         if intent.side == "long" and not (intent.stop < intent.entry < intent.target):
             return reject("INVALID_LONG_LEVELS")
         if intent.side == "short" and not (intent.target < intent.entry < intent.stop):
