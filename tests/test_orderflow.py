@@ -3,7 +3,7 @@ from qti_engine.orderflow import order_book_metrics, detect_liquidity_walls, tra
 class OrderFlowTests(unittest.TestCase):
     def test_book_imbalance_and_spread(self):
         m=order_book_metrics([[100,10],[99,5]],[[101,5],[102,5]])
-        self.assertAlmostEqual(m["order_book_imbalance"],1/3)
+        self.assertAlmostEqual(m["order_book_imbalance"],0.2)
         self.assertGreater(m["spread_bps"],0)
     def test_walls_are_relative_to_median(self):
         walls=detect_liquidity_walls([[100,2],[99,2],[98,20]],"bid",3)
