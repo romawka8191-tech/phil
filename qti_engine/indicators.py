@@ -62,10 +62,10 @@ def _ema_series(values, period):
     return out
 
 def macd(closes, fast=12, slow=26, signal=9):
-    if fast < 1 or slow <= fast or signal < 1 or len(closes) < slow+signal:
+    if fast < 1 or slow <= fast or signal < 1 or len(closes) < slow+signal-1:
         return None
     fast_line=_ema_series(closes,fast); slow_line=_ema_series(closes,slow)
-    line=[a-b for a,b in zip(fast_line,slow_line)]
+    line=[fast_line[i]-slow_line[i] for i in range(slow-1,len(closes))]
     sig=_ema_series(line,signal)
     return {"macd":line[-1],"signal":sig[-1],"histogram":line[-1]-sig[-1]}
 
