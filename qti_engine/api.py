@@ -45,7 +45,7 @@ def create_app(store_path=None,token=None):
     def bars(symbol:str,timeframe:str="5",venue:str="BYBIT",limit:int=300,
              authorization:str|None=Header(default=None)):
         authorize(authorization.removeprefix("Bearer ") if authorization else None)
-        if not symbol.isalnum() or not 1<=limit<=1000: raise HTTPException(400,"Invalid query")
+        if not re.fullmatch(r"[A-Za-z0-9/._-]{1,32}",symbol) or not 1<=limit<=1000: raise HTTPException(400,"Invalid query")
         return {"bars":store.load_bars(venue,symbol,timeframe,limit)}
     @app.get("/api/events")
     def events(limit:int=Query(default=100,ge=1,le=500),
