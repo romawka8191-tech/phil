@@ -12,6 +12,11 @@ def run_backtest(bars, signal_fn, spec, starting_equity=4500.0, risk_pct=0.01):
             raise ValueError("invalid OHLCV values")
         if vals[1] < max(vals[0],vals[3],vals[2]) or vals[2] > min(vals[0],vals[3]):
             raise ValueError("inconsistent OHLC values")
+    if (not math.isfinite(spec.qty_step) or spec.qty_step<=0 or not math.isfinite(spec.price_tick)
+            or spec.price_tick<=0 or not math.isfinite(spec.fee_rate) or spec.fee_rate<0
+            or not math.isfinite(spec.slippage_bps) or spec.slippage_bps<0
+            or not math.isfinite(spec.contract_multiplier) or spec.contract_multiplier<=0):
+        raise ValueError("invalid instrument cost or contract specification")
     equity=float(starting_equity); peak=equity; max_dd=0.0; trades=[]; i=1
     slip=spec.slippage_bps/10000.0; mult=spec.contract_multiplier
     while i < len(bars)-1:
@@ -25,11 +30,14 @@ def run_backtest(bars, signal_fn, spec, starting_equity=4500.0, risk_pct=0.01):
             i += 1; continue
         if (side=="long" and not stop < entry_ref < target) or (side=="short" and not target < entry_ref < stop):
             i += 1; continue
-        entry=entry_ref*(1+slip if side=="long" else 1-slip)
+        raw_entry=entry_ref*(1+slip if side=="long" else 1-slip)
+        tick=spec.price_tick
+        entry=(math.ceil(raw_entry/tick-1e-12)*tick if side=="long"
+               else math.floor(raw_entry/tick+1e-12)*tick)
         budget=equity*risk_pct
         risk_per_unit=(abs(entry_ref-stop)+((entry_ref+stop)*(spec.fee_rate+slip)))*mult
         if risk_per_unit <= 0: i += 1; continue
-        qty=budget/risk_per_unit
+        qty=math.floor((budget/risk_per_unit+1e-12)/spec.qty_step)*spec.qty_step
         if qty < spec.min_qty or qty*entry*mult < spec.min_notional:
             i += 1; continue
         entry_fee=qty*entry*mult*spec.fee_rate
@@ -52,6 +60,8 @@ def run_backtest(bars, signal_fn, spec, starting_equity=4500.0, risk_pct=0.01):
                 exit_index=j; break
         if exit_price is None:
             i += 1; continue  # open trade at dataset end is not scored
+        exit_price=(math.floor(exit_price/tick+1e-12)*tick if side=="long"
+                    else math.ceil(exit_price/tick-1e-12)*tick)
         gross=((exit_price-entry) if side=="long" else (entry-exit_price))*qty*mult
         exit_fee=qty*exit_price*mult*spec.fee_rate
         fees=entry_fee+exit_fee; net=gross-fees
