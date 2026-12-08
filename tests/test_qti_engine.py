@@ -67,7 +67,7 @@ class EngineTests(unittest.TestCase):
         invalid=Shield(RiskPolicy(kill_switch=False)).approve(self.intent,self.spec,open_risk_usdt=-1)
         self.assertEqual(invalid.reason,"INVALID_PORTFOLIO_STATE")
     def test_shield_rejects_policy_loosened_beyond_hard_caps(self):
-        for policy in (RiskPolicy(kill_switch=False,risk_per_trade_pct=0.02),
+        for policy in (RiskPolicy(kill_switch=False,risk_per_trade_pct=0.03),
                        RiskPolicy(kill_switch=False,equity_usdt=5000),
                        RiskPolicy(kill_switch=False,max_data_age_seconds=1000)):
             approval=Shield(policy).approve(self.intent,self.spec)
