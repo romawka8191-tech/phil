@@ -1,5 +1,5 @@
 <!-- QTI-ENGINE-ENTRY -->
-> Quantum Trading Intelligence paper-engine code lives in `qti_engine/`. It is isolated from the upstream Polymarket core and has no live execution route. See [engine v0.1](docs/ENGINE_V0.1.md).
+> Quantum Trading Intelligence paper-engine code lives in `qti_engine/`. It is isolated from the upstream Polymarket core and has no live execution route. See [engine v0.1](docs/ENGINE_V0.1.md), [operations v0.2](docs/OPERATIONS_V0.2.md), and [current build status](docs/BUILD_STATUS.md).
 
 > **Quantum Trading Intelligence branch safety notice:** This fork is being adapted for multi-asset paper research. Real-money trading is disabled in `config/protected.json`. Do not run `loop.sh --real`, `core/real.py`, or configure Pearl Connect. The upstream README sections below describe the original Polymarket project and are not an operating guide for this branch. See [the adaptation plan](docs/QUANTUM_TRADING_INTELLIGENCE.md).
 
