@@ -2,7 +2,7 @@
   "mode": "paper_only",
   "real_trading_enabled": false,
   "reference_equity_usdt": 4500.0,
-  "risk_per_trade_pct": 0.01,
+  "risk_per_trade_pct": 0.02,
   "max_open_risk_pct": 0.02,
   "max_daily_loss_pct": 0.02,
   "max_market_data_age_seconds": 120,
