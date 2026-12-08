@@ -12,7 +12,10 @@ class PaperEngine:
         if not math.isfinite(approval.quantity) or approval.quantity <= 0 or approval.planned_risk_usdt <= 0:
             raise ValueError("Invalid Shield-approved paper quantity or risk")
         slip = spec.slippage_bps / 10000.0
-        fill = intent.entry * (1 + slip if intent.side == "long" else 1 - slip)
+        raw_fill = intent.entry * (1 + slip if intent.side == "long" else 1 - slip)
+        tick=spec.price_tick
+        fill = (math.ceil(raw_fill/tick-1e-12)*tick if intent.side == "long"
+                else math.floor(raw_fill/tick+1e-12)*tick)
         notional = approval.quantity * fill * spec.contract_multiplier
         fees = notional * spec.fee_rate
         return PaperPosition(
@@ -30,6 +33,9 @@ class PaperEngine:
         if (position.symbol != spec.symbol or position.spec_fingerprint != spec.fingerprint()
                 or not math.isfinite(spec.fee_rate) or spec.fee_rate < 0):
             raise ValueError("Exit instrument or fee specification mismatch")
+        tick=spec.price_tick
+        exit_price=(math.floor(exit_price/tick+1e-12)*tick if position.side=="long"
+                    else math.ceil(exit_price/tick-1e-12)*tick)
         gross = ((exit_price - position.entry_fill) if position.side == "long"
                  else (position.entry_fill - exit_price)) * position.quantity * spec.contract_multiplier
         exit_fee = position.quantity * exit_price * spec.contract_multiplier * spec.fee_rate
