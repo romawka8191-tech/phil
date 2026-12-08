@@ -2,7 +2,7 @@
 import asyncio
 import os
 import signal
-from .worker import run_bybit_stream
+from .worker import run_bybit_stream,run_twelvedata_polling
 
 async def main():
     symbols=[x.strip().upper() for x in os.getenv("QTI_BYBIT_SYMBOLS","BTCUSDT,ETHUSDT").split(",") if x.strip()]
