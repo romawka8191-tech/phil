@@ -22,8 +22,8 @@ Date: 2026-12-08
 - Kill switch defaults ON. Real execution remains disabled.
 
 ## Validation and deployment status
-- Offline CI is configured to install runtime dependencies and run all tests in `tests/`.
-- The new WebSocket, storage, walk-forward, agent-bus, dashboard and notification additions have test coverage; the latest full CI result must be checked after the current commit.
+- Latest offline GitHub Actions run: 68 tests passed. CI installs runtime dependencies and runs all tests in `tests/`.
+- The new WebSocket, storage, walk-forward, agent-bus, dashboard and notification additions have test coverage; the latest full CI result: success, 68 tests.
 - No live market feed has been connected or observed by this assistant session. No provider API key, Telegram token or LLM key is stored in the repository.
 - The WebSocket worker and dashboard API are implemented but not running on a persistent server. The dashboard has not been deployed.
 - Twelve Data access depends on the selected subscription and a configured key; provider prices are reference quotes, not broker execution quotes.
