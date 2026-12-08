@@ -10,7 +10,7 @@ This package is deliberately separate from the protected upstream `core/` folder
 - Read-only Bybit V5 public REST adapter for klines, ticker, order book, recent trades, open interest, funding history and long/short account ratio; no API keys or trading permissions.
 - Append-only JSONL event journal.
 - EMA, RSI, ATR, VWAP, volume z-score, MACD, Bollinger Bands, Donchian Channels, OBV, MFI and heuristic regime labels.
-- Order-book imbalance, spread, relative liquidity-wall detection and trade delta/CVD primitives.
+- Order-book imbalance, spread, relative liquidity-wall detection, trade delta, cumulative volume delta and large exchange-print alerts (not on-chain wallet labels).
 - Timestamp-aligned cross-asset return correlation with minimum-overlap checks.
 - Conservative OHLCV replay Lab: next-bar entries, fees/slippage, stop-first handling when stop and target touch in one candle, and exclusion of unresolved end-of-data trades.
 - Offline unit tests and a dedicated branch CI workflow.
