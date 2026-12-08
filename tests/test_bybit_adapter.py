@@ -24,6 +24,18 @@ class BybitAdapterTests(unittest.TestCase):
         mock_open.return_value=Response({"retCode":10001,"retMsg":"bad request","result":{}})
         with self.assertRaises(MarketDataError): BybitPublicData().ticker("BTCUSDT")
     @patch("qti_engine.adapters.bybit_public.urlopen")
+    def test_open_candle_is_excluded_by_default(self,mock_open):
+        from datetime import datetime,timezone,timedelta
+        now=datetime.now(timezone.utc)
+        current=now.replace(minute=(now.minute//5)*5,second=0,microsecond=0)
+        current_ms=str(int(current.timestamp()*1000))
+        old_ms=str(int((current-timedelta(minutes=5)).timestamp()*1000))
+        mock_open.return_value=Response({"retCode":0,"result":{"list":[
+            [current_ms,"2","3","1","2.5","10"],[old_ms,"1","2","0.5","1.5","8"]]}})
+        bars=BybitPublicData().klines("BTCUSDT",interval="5")
+        self.assertEqual(len(bars),1)
+        self.assertEqual(bars[0]["open"],1.0)
+    @patch("qti_engine.adapters.bybit_public.urlopen")
     def test_ticker_uses_exchange_timestamp(self, mock_open):
         mock_open.return_value=Response({"retCode":0,"time":1000,"result":{"list":[
             {"bid1Price":"100","ask1Price":"101","lastPrice":"100.5"}]}})
