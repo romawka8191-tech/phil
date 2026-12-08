@@ -56,6 +56,11 @@ class EngineTests(unittest.TestCase):
         portfolio=shield.approve(self.intent,self.spec,open_risk_usdt=46)
         self.assertFalse(portfolio.approved)
         self.assertEqual(portfolio.reason,"PORTFOLIO_OPEN_RISK_LIMIT")
+    def test_prices_must_match_instrument_tick(self):
+        bad=TradeIntent(**{**self.intent.to_dict(),"entry":50000.00005})
+        approval=Shield(RiskPolicy(kill_switch=False)).approve(bad,self.spec)
+        self.assertFalse(approval.approved)
+        self.assertEqual(approval.reason,"PRICE_NOT_ON_TICK")
     def test_bad_stop_rejected(self):
         bad = TradeIntent(**{**self.intent.to_dict(), "stop":50100})
         approval = Shield(RiskPolicy(kill_switch=False)).approve(bad, self.spec)
