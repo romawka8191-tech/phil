@@ -1,5 +1,6 @@
 """Read-only Bybit V5 public market data adapter; no keys and no order methods."""
 import json
+import math
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -162,8 +163,12 @@ class BybitPublicData:
             raise ValueError("paper sizing supports only spot and linear instruments")
         if not symbol or not symbol.isalnum() or fee_rate is None:
             raise ValueError("symbol and explicit fee_rate are required")
-        if fee_rate < 0 or slippage_bps < 0:
-            raise ValueError("fee and slippage assumptions must be non-negative")
+        try:
+            fee_rate=float(fee_rate); slippage_bps=float(slippage_bps)
+        except (TypeError,ValueError) as exc:
+            raise ValueError("fee and slippage assumptions must be numeric") from exc
+        if not math.isfinite(fee_rate) or not math.isfinite(slippage_bps) or fee_rate < 0 or slippage_bps < 0:
+            raise ValueError("fee and slippage assumptions must be finite and non-negative")
         result=self._get("/v5/market/instruments-info", {"category":category,"symbol":symbol.upper()})
         rows=result.get("list")
         if not isinstance(rows,list) or len(rows)!=1:
@@ -184,7 +189,7 @@ class BybitPublicData:
                 min_notional=float(lot["minNotionalValue"])
         except (KeyError,TypeError,ValueError) as exc:
             raise MarketDataError("Incomplete instrument lot/tick metadata") from exc
-        if min(tick,qty_step,min_qty,min_notional)<=0:
+        if not all(math.isfinite(x) and x>0 for x in (tick,qty_step,min_qty,min_notional)):
             raise MarketDataError("Invalid instrument lot/tick metadata")
         from ..models import InstrumentSpec
         return InstrumentSpec(symbol=symbol.upper(),venue="BYBIT",
