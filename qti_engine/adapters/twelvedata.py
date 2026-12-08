@@ -39,6 +39,8 @@ class TwelveData:
         except (KeyError,TypeError,ValueError) as exc:
             raise MarketDataError("Malformed Twelve Data quote") from exc
         age=(datetime.now(timezone.utc)-stamp).total_seconds()
+        if age < -5 or age > max_age_seconds:
+            raise MarketDataError("Twelve Data quote is stale or future-dated")
         return {"symbol":symbol,"price":price,"timestamp":stamp.isoformat(),
                 "received_at":datetime.now(timezone.utc).isoformat(),
                 "age_seconds":age,"source":"twelvedata",
@@ -52,10 +54,13 @@ class TwelveData:
         values=payload.get("values")
         if not isinstance(values,list) or not values:
             raise MarketDataError("Twelve Data returned no bars")
+        seconds={"1min":60,"5min":300,"15min":900,"30min":1800,"1h":3600,"4h":14400,"1day":86400}[interval]
         bars=[]
         try:
             for row in reversed(values):
                 dt=datetime.fromisoformat(row["datetime"]).replace(tzinfo=timezone.utc)
+                if dt.timestamp()+seconds>datetime.now(timezone.utc).timestamp():
+                    continue
                 o,h,l,c=map(float,(row["open"],row["high"],row["low"],row["close"]))
                 volume=float(row.get("volume") or 0)
                 if min(o,h,l,c)<=0 or volume<0 or h<max(o,l,c) or l>min(o,c):
@@ -65,4 +70,6 @@ class TwelveData:
                              "symbol":symbol})
         except (KeyError,TypeError,ValueError) as exc:
             raise MarketDataError("Malformed Twelve Data OHLCV") from exc
+        if not bars:
+            raise MarketDataError("Twelve Data returned no closed bars")
         return bars
