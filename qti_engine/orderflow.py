@@ -54,3 +54,39 @@ def trade_delta(trades):
             raise ValueError("trade side must be buy or sell")
     return {"buy_volume":buy,"sell_volume":sell,"delta":buy-sell,
             "total_volume":buy+sell}
+
+
+def cumulative_delta(trades):
+    """Return timestamp-ordered cumulative signed volume (notional-free CVD)."""
+    ordered=sorted(trades,key=lambda x:x["timestamp"])
+    running=0.0; out=[]
+    for trade in ordered:
+        qty=float(trade["qty"]); side=str(trade["side"]).lower()
+        if not math.isfinite(qty) or qty<0 or side not in ("buy","sell","b","s"):
+            raise ValueError("invalid trade for cumulative delta")
+        running += qty if side in ("buy","b") else -qty
+        out.append({"timestamp":trade["timestamp"],"delta":qty if side in ("buy","b") else -qty,
+                    "cvd":running})
+    return out
+
+def large_trade_alerts(trades, contract_multiplier=1.0,
+                       thresholds=(100_000,500_000,1_000_000,5_000_000)):
+    """Exchange-print notional alerts in quote currency; not on-chain wallet labels."""
+    if contract_multiplier<=0:
+        raise ValueError("contract multiplier must be positive")
+    ordered=sorted(thresholds)
+    if not ordered or any(x<=0 for x in ordered):
+        raise ValueError("thresholds must be positive")
+    labels=("notable","large","very_large","whale")
+    alerts=[]
+    for trade in trades:
+        price=float(trade["price"]); qty=float(trade["qty"])
+        if not math.isfinite(price) or not math.isfinite(qty) or price<=0 or qty<0:
+            raise ValueError("invalid trade print")
+        notional=price*qty*contract_multiplier
+        idx=max((i for i,t in enumerate(ordered) if notional>=t),default=-1)
+        if idx>=0:
+            alerts.append({"timestamp":trade.get("timestamp"),"side":trade["side"],
+                           "price":price,"quantity":qty,"notional":notional,
+                           "threshold":ordered[idx],"size_class":labels[min(idx,len(labels)-1)]})
+    return alerts
