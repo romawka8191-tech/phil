@@ -1,0 +1,44 @@
+import unittest
+from datetime import datetime, timezone
+from qti_engine.models import InstrumentSpec, TradeIntent
+from qti_engine.shield import Shield, RiskPolicy
+from qti_engine.paper import PaperEngine
+from qti_engine.indicators import ema, rsi, vwap
+
+class EngineTests(unittest.TestCase):
+    def setUp(self):
+        self.spec = InstrumentSpec("BTCUSDT", "BYBIT", "crypto", qty_step=0.001,
+                                   min_qty=0.001, min_notional=5, fee_rate=0.001)
+        now = datetime.now(timezone.utc).isoformat()
+        self.intent = TradeIntent("sig-1", "BTCUSDT", "long", 50000, 49500, 51000,
+                                  "M5", "test", "0.1", now, now)
+    def test_kill_switch_is_default(self):
+        approval = Shield().approve(self.intent, self.spec)
+        self.assertFalse(approval.approved)
+        self.assertEqual(approval.reason, "KILL_SWITCH_ON")
+    def test_risk_sizing_and_paper_fill(self):
+        shield = Shield(RiskPolicy(kill_switch=False))
+        approval = shield.approve(self.intent, self.spec)
+        self.assertTrue(approval.approved)
+        self.assertAlmostEqual(approval.planned_risk_usdt, 45.0)
+        position = PaperEngine().open_position(self.intent, self.spec, approval)
+        self.assertGreater(position.entry_fill, self.intent.entry)
+        self.assertEqual(position.status, "open")
+    def test_stale_data_rejected(self):
+        old = TradeIntent(**{**self.intent.to_dict(), "data_timestamp":"2000-01-01T00:00:00+00:00"})
+        approval = Shield(RiskPolicy(kill_switch=False)).approve(old, self.spec)
+        self.assertFalse(approval.approved)
+        self.assertEqual(approval.reason, "STALE_OR_FUTURE_DATA")
+    def test_bad_stop_rejected(self):
+        bad = TradeIntent(**{**self.intent.to_dict(), "stop":50100})
+        approval = Shield(RiskPolicy(kill_switch=False)).approve(bad, self.spec)
+        self.assertFalse(approval.approved)
+        self.assertEqual(approval.reason, "INVALID_LONG_LEVELS")
+    def test_indicators(self):
+        self.assertIsNotNone(ema(list(range(1, 31)), 10))
+        self.assertGreater(rsi(list(range(1, 20))), 99)
+        bars=[{"high":2,"low":1,"close":2,"volume":10}]
+        self.assertAlmostEqual(vwap(bars), 5/3)
+
+if __name__ == "__main__":
+    unittest.main()
