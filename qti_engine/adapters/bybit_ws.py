@@ -44,7 +44,8 @@ class BybitWebSocket:
                 from websockets.legacy.client import connect
             except ImportError as exc:
                 raise RuntimeError("Install requirements.txt to enable Bybit WebSocket") from exc
-        return await connect(_PUBLIC_URLS[self.category], ping_interval=20,\n                             ping_timeout=20,
+        return await connect(_PUBLIC_URLS[self.category], ping_interval=20,
+                             ping_timeout=20,
                              close_timeout=5, max_queue=1000)
 
     async def _heartbeat(self, ws):
