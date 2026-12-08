@@ -16,4 +16,7 @@ class StorageTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    store=HistoricalStore(Path(d)/"hist.db")
    self.assertGreater(store.record_event("ticker",{"price":10},symbol="BTCUSDT"),0)
+   events=store.list_events(10)
+   self.assertEqual(events[0]["event_type"],"ticker")
+   self.assertEqual(events[0]["payload"]["price"],10)
 if __name__=="__main__": unittest.main()
