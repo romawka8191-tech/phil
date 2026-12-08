@@ -7,7 +7,7 @@ from .models import RiskApproval, TradeIntent, InstrumentSpec
 @dataclass(frozen=True)
 class RiskPolicy:
     equity_usdt: float = 4500.0
-    risk_per_trade_pct: float = 0.01
+    risk_per_trade_pct: float = 0.02
     max_open_risk_pct: float = 0.02
     max_daily_loss_pct: float = 0.02
     max_data_age_seconds: int = 120
@@ -33,7 +33,7 @@ class Shield:
             return reject("KILL_SWITCH_ON")
         if not math.isfinite(p.equity_usdt) or not 0 < p.equity_usdt <= 4500.0:
             return reject("INVALID_EQUITY")
-        if (not math.isfinite(p.risk_per_trade_pct) or not 0 < p.risk_per_trade_pct <= 0.01
+        if (not math.isfinite(p.risk_per_trade_pct) or not 0 < p.risk_per_trade_pct <= 0.02
                 or not math.isfinite(p.max_open_risk_pct) or not 0 < p.max_open_risk_pct <= 0.02
                 or not math.isfinite(p.max_daily_loss_pct) or not 0 < p.max_daily_loss_pct <= 0.02
                 or not math.isfinite(p.max_data_age_seconds)
