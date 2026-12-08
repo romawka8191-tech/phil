@@ -74,6 +74,9 @@ class BybitWebSocket:
                         result=self.on_message(message)
                         if asyncio.iscoroutine(result):
                             await result
+                    if not stop_event.is_set():
+                        self.reconnect_count+=1
+                        self.last_error="connection_closed"
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
