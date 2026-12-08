@@ -38,11 +38,15 @@ class Shield:
         if intent.side not in ("long", "short"):
             return reject("INVALID_SIDE")
         nums = (intent.entry, intent.stop, intent.target, spec.contract_multiplier,
-                spec.qty_step, spec.min_qty, spec.min_notional)
+                spec.qty_step, spec.min_qty, spec.min_notional, spec.price_tick)
         if not all(math.isfinite(x) and x > 0 for x in nums):
             return reject("INVALID_NUMERIC_INPUT")
         if not math.isfinite(spec.fee_rate) or spec.fee_rate < 0 or not math.isfinite(spec.slippage_bps) or spec.slippage_bps < 0:
             return reject("INVALID_COST_MODEL")
+        for level in (intent.entry,intent.stop,intent.target):
+            units=level/spec.price_tick
+            if abs(units-round(units))>1e-7:
+                return reject("PRICE_NOT_ON_TICK")
         if intent.side == "long" and not (intent.stop < intent.entry < intent.target):
             return reject("INVALID_LONG_LEVELS")
         if intent.side == "short" and not (intent.target < intent.entry < intent.stop):
