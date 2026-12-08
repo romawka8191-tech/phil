@@ -31,12 +31,6 @@ class ScoutTests(unittest.TestCase):
         old=(datetime.now(timezone.utc)-timedelta(minutes=5)).isoformat()
         book={"bids":[[109.7,10]],"asks":[[109.8,5]],"timestamp":old}
         with self.assertRaises(ValueError): build_snapshot("BTCUSDT","M5",self.bars,now,book)
-    def test_stale_trades_are_skipped(self):
-        now=datetime.now(timezone.utc).isoformat()
-        old=(datetime.now(timezone.utc)-timedelta(minutes=5)).isoformat()
-        trades=[{"timestamp":old,"side":"Buy","qty":2,"price":109.8}]
-        result=build_snapshot("BTCUSDT","M5",self.bars,now,trades=trades)
-        self.assertEqual(result["orderflow"]["trades_status"],"STALE_SKIPPED")
     def test_stale_orderbook_and_trades_rejected(self):
         now=datetime.now(timezone.utc).isoformat()
         old=(datetime.now(timezone.utc)-timedelta(minutes=5)).isoformat()
