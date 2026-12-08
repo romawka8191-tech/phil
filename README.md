@@ -1,3 +1,5 @@
+> **Quantum Trading Intelligence branch safety notice:** This fork is being adapted for multi-asset paper research. Real-money trading is disabled in `config/protected.json`. Do not run `loop.sh --real`, `core/real.py`, or configure Pearl Connect. The upstream README sections below describe the original Polymarket project and are not an operating guide for this branch. See [the adaptation plan](docs/QUANTUM_TRADING_INTELLIGENCE.md).
+
 # Phil the self-improving trader
 
 [![CI](https://github.com/bennyjo/phil/actions/workflows/ci.yml/badge.svg)](https://github.com/bennyjo/phil/actions/workflows/ci.yml)
