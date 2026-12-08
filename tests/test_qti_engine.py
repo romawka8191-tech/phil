@@ -30,6 +30,13 @@ class EngineTests(unittest.TestCase):
         approval=shield.approve(self.intent,self.spec)
         other=TradeIntent(**{**self.intent.to_dict(),"signal_id":"different-signal"})
         with self.assertRaises(ValueError): PaperEngine().open_position(other,self.spec,approval)
+    def test_position_cannot_close_with_changed_contract_spec(self):
+        shield=Shield(RiskPolicy(kill_switch=False))
+        approval=shield.approve(self.intent,self.spec)
+        position=PaperEngine().open_position(self.intent,self.spec,approval)
+        changed=InstrumentSpec("BTCUSDT","BYBIT","crypto",qty_step=0.001,min_qty=0.001,
+                               min_notional=5,fee_rate=0.0001)
+        with self.assertRaises(ValueError): PaperEngine.close_position(position,50100,changed,"test")
     def test_approval_rejects_changed_contract_cost_spec(self):
         shield=Shield(RiskPolicy(kill_switch=False))
         approval=shield.approve(self.intent,self.spec)
