@@ -23,6 +23,13 @@ class BybitAdapterTests(unittest.TestCase):
     def test_exchange_error_fails_closed(self, mock_open):
         mock_open.return_value=Response({"retCode":10001,"retMsg":"bad request","result":{}})
         with self.assertRaises(MarketDataError): BybitPublicData().ticker("BTCUSDT")
+    @patch("qti_engine.adapters.bybit_public.urlopen")
+    def test_ticker_uses_exchange_timestamp(self, mock_open):
+        mock_open.return_value=Response({"retCode":0,"time":1000,"result":{"list":[
+            {"bid1Price":"100","ask1Price":"101","lastPrice":"100.5"}]}})
+        ticker=BybitPublicData().ticker("BTCUSDT")
+        self.assertIn("1970-01-01T00:00:01",ticker["timestamp"])
+        self.assertIn("received_at",ticker)
     def test_rejects_unknown_market_category(self):
         with self.assertRaises(ValueError): BybitPublicData().klines("BTCUSDT",category="options")
 
