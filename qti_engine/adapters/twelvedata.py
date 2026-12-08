@@ -30,7 +30,7 @@ class TwelveData:
         if not isinstance(payload,dict) or payload.get("status")=="error" or "code" in payload:
             raise MarketDataError("Twelve Data rejected request: "+str(payload.get("message","unknown error")))
         return payload
-    def quote(self,symbol):
+    def quote(self,symbol,max_age_seconds=120):
         payload=self._get("/quote",{"symbol":symbol})
         try:
             price=float(payload["close"])
