@@ -1,9 +1,9 @@
 """Conservative OHLCV replay Lab. Signals are formed before the next bar opens."""
 import math
 
-def run_backtest(bars, signal_fn, spec, starting_equity=4500.0, risk_pct=0.01):
-    if len(bars) < 3 or starting_equity <= 0 or not 0 < risk_pct <= 0.01:
-        raise ValueError("need >=3 bars, positive equity, and risk_pct in (0, 1%]")
+def run_backtest(bars, signal_fn, spec, starting_equity=4500.0, risk_pct=0.02):
+    if len(bars) < 3 or starting_equity <= 0 or not 0 < risk_pct <= 0.02:
+        raise ValueError("need >=3 bars, positive equity, and risk_pct in (0, 2%]")
     required=("open","high","low","close","volume")
     for bar in bars:
         if any(k not in bar for k in required): raise ValueError("malformed OHLCV bar")
