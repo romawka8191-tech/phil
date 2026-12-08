@@ -193,3 +193,33 @@ class BybitPublicData:
                               min_qty=min_qty,min_notional=min_notional,
                               fee_rate=float(fee_rate),slippage_bps=float(slippage_bps),
                               price_tick=tick)
+
+    def instruments(self, category="spot", limit=1000, max_pages=10):
+        """Enumerate active Bybit spot/linear symbols using public pagination."""
+        if category not in ("spot","linear") or not 1<=int(limit)<=1000 or not 1<=int(max_pages)<=100:
+            raise ValueError("invalid instrument catalog parameters")
+        cursor=None; output=[]; pages=0
+        while pages<max_pages:
+            params={"category":category,"limit":int(limit)}
+            if cursor: params["cursor"]=cursor
+            result=self._get("/v5/market/instruments-info",params)
+            rows=result.get("list")
+            if not isinstance(rows,list):
+                raise MarketDataError("Malformed Bybit instrument catalog")
+            for row in rows:
+                if row.get("status")!="Trading":
+                    continue
+                try:
+                    output.append({"symbol":row["symbol"],"base_coin":row.get("baseCoin"),
+                                   "quote_coin":row.get("quoteCoin"),
+                                   "tick_size":float(row["priceFilter"]["tickSize"]),
+                                   "market_type":category,"venue":"BYBIT"})
+                except (KeyError,TypeError,ValueError) as exc:
+                    raise MarketDataError("Malformed Bybit instrument metadata") from exc
+            pages+=1
+            cursor=result.get("nextPageCursor")
+            if not cursor: break
+        if not output:
+            raise MarketDataError("No active Bybit instruments found")
+        return {"category":category,"instruments":output,"pages_read":pages,
+                "complete":not bool(cursor)}
