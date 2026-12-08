@@ -155,3 +155,41 @@ class BybitPublicData:
         if any(x["buy_ratio"]<0 or x["sell_ratio"]<0 for x in out):
             raise MarketDataError("Negative long/short ratio")
         return out
+
+    def instrument_spec(self, symbol, category="spot", fee_rate=None, slippage_bps=2.0):
+        """Fetch exchange lot/tick limits. Fee rate must be supplied from the user's fee tier."""
+        if category not in ("spot", "linear"):
+            raise ValueError("paper sizing supports only spot and linear instruments")
+        if not symbol or not symbol.isalnum() or fee_rate is None:
+            raise ValueError("symbol and explicit fee_rate are required")
+        if fee_rate < 0 or slippage_bps < 0:
+            raise ValueError("fee and slippage assumptions must be non-negative")
+        result=self._get("/v5/market/instruments-info", {"category":category,"symbol":symbol.upper()})
+        rows=result.get("list")
+        if not isinstance(rows,list) or len(rows)!=1:
+            raise MarketDataError("Instrument specification missing or ambiguous")
+        row=rows[0]
+        if row.get("status") != "Trading":
+            raise MarketDataError("Instrument is not currently trading")
+        try:
+            lot=row["lotSizeFilter"]; price=row["priceFilter"]
+            tick=float(price["tickSize"])
+            if category=="spot":
+                qty_step=float(lot["basePrecision"])
+                min_qty=float(lot["minOrderQty"])
+                min_notional=float(lot["minOrderAmt"])
+            else:
+                qty_step=float(lot["qtyStep"])
+                min_qty=float(lot["minOrderQty"])
+                min_notional=float(lot["minNotionalValue"])
+        except (KeyError,TypeError,ValueError) as exc:
+            raise MarketDataError("Incomplete instrument lot/tick metadata") from exc
+        if min(tick,qty_step,min_qty,min_notional)<=0:
+            raise MarketDataError("Invalid instrument lot/tick metadata")
+        from ..models import InstrumentSpec
+        return InstrumentSpec(symbol=symbol.upper(),venue="BYBIT",
+                              asset_class="crypto",market_type=category,
+                              contract_multiplier=1.0,qty_step=qty_step,
+                              min_qty=min_qty,min_notional=min_notional,
+                              fee_rate=float(fee_rate),slippage_bps=float(slippage_bps),
+                              price_tick=tick)
