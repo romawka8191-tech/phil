@@ -16,4 +16,11 @@ class SafetyPolicyTests(unittest.TestCase):
         self.assertEqual(cfg["risk_per_trade_pct"],0.01)
         self.assertEqual(cfg["max_open_risk_pct"],0.02)
         self.assertEqual(cfg["max_daily_loss_pct"],0.02)
+        from qti_engine.shield import RiskPolicy
+        policy=RiskPolicy()
+        self.assertEqual(policy.equity_usdt,cfg["reference_equity_usdt"])
+        self.assertEqual(policy.risk_per_trade_pct,cfg["risk_per_trade_pct"])
+        self.assertEqual(policy.max_open_risk_pct,cfg["max_open_risk_pct"])
+        self.assertEqual(policy.max_daily_loss_pct,cfg["max_daily_loss_pct"])
+        self.assertEqual(policy.max_data_age_seconds,cfg["max_market_data_age_seconds"])
 if __name__=="__main__": unittest.main()
