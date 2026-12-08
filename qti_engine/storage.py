@@ -72,6 +72,14 @@ class HistoricalStore:
                  json.dumps(payload,ensure_ascii=False,sort_keys=True,default=str)))
             return cur.lastrowid
 
+    def list_events(self,limit=100):
+        if not 1<=limit<=500: raise ValueError("limit must be 1..500")
+        with self._connect() as db:
+            rows=db.execute("SELECT id,event_type,venue,symbol,timestamp,received_at,payload_json FROM market_events ORDER BY id DESC LIMIT ?",(limit,)).fetchall()
+        return [{"id":r["id"],"event_type":r["event_type"],"venue":r["venue"],
+                 "symbol":r["symbol"],"timestamp":r["timestamp"],"received_at":r["received_at"],
+                 "payload":json.loads(r["payload_json"])} for r in rows]
+
     def count_bars(self,venue,symbol,timeframe):
         with self._connect() as db:
             row=db.execute("SELECT COUNT(*) AS n FROM bars WHERE venue=? AND symbol=? AND timeframe=?",
