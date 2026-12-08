@@ -74,4 +74,4 @@ class Shield:
             return reject("BELOW_INSTRUMENT_MINIMUM")
         planned_risk = qty * risk_per_unit
         return RiskApproval(True, "APPROVED_PAPER_ONLY", qty, planned_risk, notional,
-                            intent.signal_id, intent.symbol)
+                            intent.signal_id, intent.symbol, spec.fingerprint())
