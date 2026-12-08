@@ -17,7 +17,7 @@ class OrderFlowTests(unittest.TestCase):
                 {"timestamp":"1","side":"Buy","qty":3,"price":1000}]
         cvd=cumulative_delta(trades)
         self.assertEqual(cvd[-1]["cvd"],1)
-        alerts=large_trade_alerts(trades,thresholds=(100,500,1000,5000))
+        alerts=large_trade_alerts(trades,thresholds=(100,500,5000,10000))
         self.assertEqual(alerts[0]["size_class"],"large")
     def test_crossed_book_rejected(self):
         with self.assertRaises(ValueError): order_book_metrics([[101,1]],[[100,1]])
