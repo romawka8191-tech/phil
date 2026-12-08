@@ -18,6 +18,12 @@ class YahooTests(unittest.TestCase):
         self.assertEqual(bars[0]["close"],2.0)
         self.assertEqual(bars[0]["source"],"yahoo_chart")
     @patch("qti_engine.adapters.yahoo_chart.urlopen")
+    def test_index_bars_allow_missing_volume(self,mock_open):
+        mock_open.return_value=Response({"chart":{"result":[{"timestamp":[1000],
+            "indicators":{"quote":[{"open":[1],"high":[3],"low":[0.5],"close":[2],"volume":[None]}]}}],"error":None}})
+        bars=YahooChartData().bars("^VIX")
+        self.assertEqual(bars[0]["volume"],0.0)
+    @patch("qti_engine.adapters.yahoo_chart.urlopen")
     def test_empty_response_fails_closed(self,mock_open):
         mock_open.return_value=Response({"chart":{"result":None,"error":{"description":"not found"}}})
         with self.assertRaises(MarketDataError): YahooChartData().bars("INVALID")
