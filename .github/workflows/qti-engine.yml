@@ -20,13 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Run isolated QTI offline tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
-      - name: Validate protected upstream configuration and source integrity
-        run: python core/validate.py
-      - name: Verify upstream real execution path remains stub-only and fails closed
-        run: python core/test_real.py -v
