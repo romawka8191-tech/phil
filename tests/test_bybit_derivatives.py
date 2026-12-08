@@ -20,6 +20,15 @@ class BybitDerivativeTests(unittest.TestCase):
         self.assertEqual(spec.qty_step,0.001)
         self.assertEqual(spec.price_tick,0.01)
         self.assertEqual(spec.min_notional,5.0)
+    @patch.object(BybitPublicData,"_get")
+    def test_active_instrument_catalog_paginates(self,mock_get):
+        mock_get.side_effect=[
+            {"list":[{"status":"Trading","symbol":"BTCUSDT","baseCoin":"BTC","quoteCoin":"USDT","priceFilter":{"tickSize":"0.1"}}],"nextPageCursor":"next"},
+            {"list":[{"status":"PreLaunch","symbol":"NEWUSDT","priceFilter":{"tickSize":"0.01"}},{"status":"Trading","symbol":"ETHUSDT","baseCoin":"ETH","quoteCoin":"USDT","priceFilter":{"tickSize":"0.01"}}],"nextPageCursor":""}]
+        result=BybitPublicData().instruments("linear",limit=1)
+        self.assertEqual([x["symbol"] for x in result["instruments"]],["BTCUSDT","ETHUSDT"])
+        self.assertTrue(result["complete"])
+        self.assertEqual(result["pages_read"],2)
     def test_instrument_spec_requires_explicit_fee_and_no_inverse(self):
         with self.assertRaises(ValueError): BybitPublicData().instrument_spec("BTCUSDT")
         with self.assertRaises(ValueError): BybitPublicData().instrument_spec("BTCUSD",category="inverse",fee_rate=0.001)
