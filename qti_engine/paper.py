@@ -1,5 +1,5 @@
 """Deterministic paper fill simulator. This module has no network or live-order code."""
-from dataclasses import asdict
+import math
 from uuid import uuid4
 from .models import InstrumentSpec, PaperPosition, TradeIntent, utc_now_iso
 
@@ -9,6 +9,8 @@ class PaperEngine:
             raise ValueError("Shield approval required before paper fill")
         if approval.signal_id != intent.signal_id or approval.symbol != intent.symbol or spec.symbol != intent.symbol:
             raise ValueError("Shield approval does not match this signal and instrument")
+        if not math.isfinite(approval.quantity) or approval.quantity <= 0 or approval.planned_risk_usdt <= 0:
+            raise ValueError("Invalid Shield-approved paper quantity or risk")
         slip = spec.slippage_bps / 10000.0
         fill = intent.entry * (1 + slip if intent.side == "long" else 1 - slip)
         notional = approval.quantity * fill * spec.contract_multiplier
@@ -23,8 +25,10 @@ class PaperEngine:
     @staticmethod
     def close_position(position: PaperPosition, exit_price: float, spec: InstrumentSpec,
                        reason: str):
-        if position.status != "open" or exit_price <= 0:
+        if position.status != "open" or not math.isfinite(exit_price) or exit_price <= 0:
             raise ValueError("Position is not open or exit price is invalid")
+        if position.symbol != spec.symbol or not math.isfinite(spec.fee_rate) or spec.fee_rate < 0:
+            raise ValueError("Exit instrument or fee specification mismatch")
         gross = ((exit_price - position.entry_fill) if position.side == "long"
                  else (position.entry_fill - exit_price)) * position.quantity * spec.contract_multiplier
         exit_fee = position.quantity * exit_price * spec.contract_multiplier * spec.fee_rate
