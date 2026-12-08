@@ -26,7 +26,10 @@ class BybitPublicData:
             raise MarketDataError(f"Bybit public data request failed: {type(exc).__name__}") from exc
         if payload.get("retCode") != 0:
             raise MarketDataError(f"Bybit API error: {payload.get('retCode')} {payload.get('retMsg')}")
-        return payload.get("result", {})
+        result=payload.get("result", {})
+        if isinstance(result, dict):
+            result["_server_time_ms"]=payload.get("time")
+        return result
 
     def klines(self, symbol, interval="5", category="spot", limit=200):
         if category not in _ALLOWED:
@@ -67,8 +70,13 @@ class BybitPublicData:
             raise MarketDataError("Malformed ticker") from exc
         if min(bid, ask, last) <= 0 or bid > ask:
             raise MarketDataError("Invalid bid/ask/last price")
+        try:
+            server_time=datetime.fromtimestamp(int(result["_server_time_ms"])/1000,tz=timezone.utc).isoformat()
+        except (KeyError,TypeError,ValueError,OverflowError) as exc:
+            raise MarketDataError("Ticker response has no valid exchange timestamp") from exc
         return {"symbol": symbol.upper(), "bid": bid, "ask": ask, "last": last,
-                "timestamp": datetime.now(timezone.utc).isoformat(), "source": "bybit_v5"}
+                "timestamp": server_time, "received_at": datetime.now(timezone.utc).isoformat(),
+                "source": "bybit_v5"}
 
     @staticmethod
     def _require_derivative(category):
