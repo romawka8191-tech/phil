@@ -7,7 +7,7 @@ class PaperEngine:
     def open_position(self, intent: TradeIntent, spec: InstrumentSpec, approval):
         if not approval.approved:
             raise ValueError("Shield approval required before paper fill")
-        if approval.signal_id != intent.signal_id or approval.symbol != intent.symbol or spec.symbol != intent.symbol:
+        if approval.signal_id != intent.signal_id or approval.symbol != intent.symbol or spec.symbol != intent.symbol or approval.spec_fingerprint != spec.fingerprint():
             raise ValueError("Shield approval does not match this signal and instrument")
         if not math.isfinite(approval.quantity) or approval.quantity <= 0 or approval.planned_risk_usdt <= 0:
             raise ValueError("Invalid Shield-approved paper quantity or risk")
