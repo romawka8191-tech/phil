@@ -69,3 +69,81 @@ class BybitPublicData:
             raise MarketDataError("Invalid bid/ask/last price")
         return {"symbol": symbol.upper(), "bid": bid, "ask": ask, "last": last,
                 "timestamp": datetime.now(timezone.utc).isoformat(), "source": "bybit_v5"}
+
+    @staticmethod
+    def _require_derivative(category):
+        if category not in ("linear", "inverse"):
+            raise ValueError("this endpoint requires linear or inverse category")
+
+    def orderbook(self, symbol, category="spot", limit=50):
+        if category not in _ALLOWED or not symbol or not symbol.isalnum():
+            raise ValueError("invalid category or symbol")
+        result=self._get("/v5/market/orderbook", {"category":category,"symbol":symbol.upper(),"limit":int(limit)})
+        try:
+            bids=[(float(x[0]),float(x[1])) for x in result["b"]]
+            asks=[(float(x[0]),float(x[1])) for x in result["a"]]
+            ts=datetime.fromtimestamp(int(result["ts"])/1000,tz=timezone.utc).isoformat()
+        except (KeyError,TypeError,ValueError,IndexError) as exc:
+            raise MarketDataError("Malformed order-book snapshot") from exc
+        if not bids or not asks or bids[0][0] >= asks[0][0] or any(p<=0 or q<0 for p,q in bids+asks):
+            raise MarketDataError("Invalid or crossed order book")
+        return {"symbol":symbol.upper(),"bids":bids,"asks":asks,"timestamp":ts,"source":"bybit_v5"}
+
+    def recent_trades(self, symbol, category="spot", limit=100):
+        if category not in _ALLOWED or not symbol or not symbol.isalnum():
+            raise ValueError("invalid category or symbol")
+        result=self._get("/v5/market/recent-trade", {"category":category,"symbol":symbol.upper(),"limit":int(limit)})
+        rows=result.get("list")
+        if not isinstance(rows,list):
+            raise MarketDataError("Malformed recent-trades response")
+        trades=[]
+        try:
+            for x in rows:
+                trades.append({"price":float(x["price"]),"qty":float(x["size"]),
+                               "side":x["side"],"timestamp":datetime.fromtimestamp(int(x["time"])/1000,tz=timezone.utc).isoformat()})
+        except (KeyError,TypeError,ValueError) as exc:
+            raise MarketDataError("Malformed recent trade") from exc
+        if any(t["price"]<=0 or t["qty"]<0 or t["side"] not in ("Buy","Sell") for t in trades):
+            raise MarketDataError("Invalid recent trade values")
+        return trades
+
+    def open_interest(self, symbol, category="linear", interval="5min", limit=50):
+        self._require_derivative(category)
+        result=self._get("/v5/market/open-interest", {"category":category,"symbol":symbol.upper(),
+                                                       "intervalTime":interval,"limit":int(limit)})
+        rows=result.get("list")
+        if not isinstance(rows,list) or not rows:
+            raise MarketDataError("Open-interest history unavailable")
+        try:
+            return [{"timestamp":datetime.fromtimestamp(int(x["timestamp"])/1000,tz=timezone.utc).isoformat(),
+                     "open_interest":float(x["openInterest"])} for x in reversed(rows)]
+        except (KeyError,TypeError,ValueError) as exc:
+            raise MarketDataError("Malformed open-interest history") from exc
+
+    def funding_history(self, symbol, category="linear", limit=50):
+        self._require_derivative(category)
+        result=self._get("/v5/market/funding/history", {"category":category,"symbol":symbol.upper(),"limit":int(limit)})
+        rows=result.get("list")
+        if not isinstance(rows,list) or not rows:
+            raise MarketDataError("Funding history unavailable")
+        try:
+            return [{"timestamp":datetime.fromtimestamp(int(x["fundingRateTimestamp"])/1000,tz=timezone.utc).isoformat(),
+                     "funding_rate":float(x["fundingRate"])} for x in reversed(rows)]
+        except (KeyError,TypeError,ValueError) as exc:
+            raise MarketDataError("Malformed funding history") from exc
+
+    def long_short_ratio(self, symbol, category="linear", period="5min", limit=50):
+        self._require_derivative(category)
+        result=self._get("/v5/market/account-ratio", {"category":category,"symbol":symbol.upper(),
+                                                      "period":period,"limit":int(limit)})
+        rows=result.get("list")
+        if not isinstance(rows,list) or not rows:
+            raise MarketDataError("Long/short ratio unavailable")
+        try:
+            out=[{"timestamp":datetime.fromtimestamp(int(x["timestamp"])/1000,tz=timezone.utc).isoformat(),
+                  "buy_ratio":float(x["buyRatio"]),"sell_ratio":float(x["sellRatio"])} for x in reversed(rows)]
+        except (KeyError,TypeError,ValueError) as exc:
+            raise MarketDataError("Malformed long/short ratio") from exc
+        if any(x["buy_ratio"]<0 or x["sell_ratio"]<0 for x in out):
+            raise MarketDataError("Negative long/short ratio")
+        return out
