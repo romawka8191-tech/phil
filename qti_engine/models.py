@@ -42,6 +42,8 @@ class RiskApproval:
     quantity: float = 0.0
     planned_risk_usdt: float = 0.0
     notional_usdt: float = 0.0
+    signal_id: str = ""
+    symbol: str = ""
 
 @dataclass
 class PaperPosition:
