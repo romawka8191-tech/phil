@@ -18,6 +18,7 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
         raise ValueError("at least one Bybit symbol is required")
     topics=[]
     latest_books={}
+    book_states={}
     trades_by_symbol={}
     for symbol in normalized:
         topics.extend(BybitWebSocket.topics_for(symbol,interval,
@@ -29,10 +30,27 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
         data=message.get("data",[])
         ts=message.get("ts") or message.get("cts")
         if topic.startswith("orderbook.") and isinstance(data,dict) and symbol:
-            book_ts=message.get("ts") or data.get("ts") or message.get("cts")
-            if book_ts:
-                latest_books[symbol]={"bids":data.get("b",[]),"asks":data.get("a",[]),
-                                      "timestamp":_iso_ms(book_ts)}
+            book_type=message.get("type")
+            if book_type=="snapshot":
+                book_states[symbol]={"bids":{},"asks":{}}
+            state=book_states.get(symbol)
+            if state is not None and book_type in ("snapshot","delta"):
+                try:
+                    for side,key in (("bids","b"),("asks","a")):
+                        for price,quantity in data.get(key,[]):
+                            price=float(price); quantity=float(quantity)
+                            if price<=0 or quantity<0: raise ValueError("invalid order book level")
+                            if quantity==0: state[side].pop(price,None)
+                            else: state[side][price]=quantity
+                    book_ts=message.get("ts") or data.get("ts") or message.get("cts")
+                    if book_ts:
+                        latest_books[symbol]={
+                            "bids":sorted(state["bids"].items(),key=lambda x:x[0],reverse=True),
+                            "asks":sorted(state["asks"].items(),key=lambda x:x[0]),
+                            "timestamp":_iso_ms(book_ts)}
+                except (TypeError,ValueError):
+                    latest_books.pop(symbol,None)
+                    book_states.pop(symbol,None)
         if topic.startswith("publicTrade.") and isinstance(data,list) and symbol:
             bucket=trades_by_symbol.setdefault(symbol,[])
             for row in data:
