@@ -21,9 +21,14 @@ def build_agent_team(*,journal=None,shield=None,strategies=None):
     bus=AgentBus(journal=journal)
     def scout(message):
         p=message.payload
-        return build_snapshot(p["symbol"],p["timeframe"],p["bars"],
+        snapshot=build_snapshot(p["symbol"],p["timeframe"],p["bars"],
             p["data_received_at"],p.get("orderbook"),p.get("trades"),
             p.get("max_age_seconds",120))
+        from ..strategies import ema_atr_breakout
+        candidate=ema_atr_breakout(p["bars"])
+        return {"snapshot":snapshot,"candidate":candidate,
+                "decision":"REQUIRES_LAB_AND_SHIELD" if candidate else "NO_SETUP",
+                "execution_allowed":False}
     def lab(message):
         p=message.payload
         name=p.get("strategy_id")
