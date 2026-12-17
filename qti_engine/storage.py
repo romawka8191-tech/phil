@@ -1,6 +1,7 @@
 """Durable local SQLite store for normalized market history and audit events."""
 import json
 import sqlite3
+import os
 from pathlib import Path
 from .models import utc_now_iso
 
@@ -23,7 +24,8 @@ CREATE INDEX IF NOT EXISTS idx_events_symbol_time ON market_events(symbol,timest
 """
 
 class HistoricalStore:
-    def __init__(self,path="data/qti_history.sqlite3"):
+    def __init__(self,path=None):
+        path=path or os.getenv("QTI_HISTORY_DB","data/qti_history.sqlite3")
         self.path=Path(path)
         self.path.parent.mkdir(parents=True,exist_ok=True)
         with self._connect() as db:
