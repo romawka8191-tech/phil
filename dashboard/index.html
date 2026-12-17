@@ -26,6 +26,7 @@ footer{padding:18px 4px 30px;color:#8797ad;font-size:12px}
  <p id="status" class="muted">Ожидает подключения</p>
 </section>
 <section class="card"><h3>Состояние сканера</h3><div id="worker" class="muted">Проверка…</div></section>
+<section class="card"><h3>Команда агентов</h3><div id="agents" class="muted">Загрузка статуса…</div></section>
 <section class="grid">
  <div class="card"><small>Капитал модели</small><div class="metric" id="equity">—</div></div>
  <div class="card"><small>Риск на сделку</small><div class="metric" id="risk">—</div></div>
@@ -42,6 +43,8 @@ function fmt(x){return Number(x).toLocaleString("ru-RU",{maximumFractionDigits:4
 async function refresh(){
  if(!token)throw Error("Сначала введи ключ доступа");
  const s=await api("/api/status");
+ const a=await api("/api/agents");
+ $("agents").textContent=(a.registered_agents||a.agents||[]).join(" · ")+" · "+(a.mode||"paper_only");
  const wr=await fetch("/api/worker-health");
  const w=wr.ok?await wr.json():{worker_running:false,worker_error:"health endpoint unavailable"};
  $("worker").textContent=w.worker_error?"Ошибка сканера: "+w.worker_error:(w.worker_running?"Фоновый сбор данных запущен":"Сбор данных остановлен");
