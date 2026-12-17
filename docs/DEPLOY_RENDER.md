@@ -1,0 +1,30 @@
+# Deployment from an iPhone — Render Blueprint
+
+This branch contains a Render Blueprint in `render.yaml`. It creates one paid web service that runs the read-only Bybit public-data worker and the Russian mobile dashboard in the same process, with a persistent disk for SQLite history.
+
+## Deploy
+
+1. Open [Render Blueprints](https://dashboard.render.com/blueprints).
+2. Sign in with the GitHub account that can access `romawka8191-tech/phil`.
+3. Create a Blueprint from that repository and select branch `trader-brain-v1`.
+4. Render reads `render.yaml`. Review the service and persistent disk, then deploy.
+5. Wait for the service to become Live. Open its generated `onrender.com` URL.
+6. In the Render service's Environment page, reveal/copy the generated `QTI_DASHBOARD_TOKEN`. Enter it in the dashboard's access-key field.
+
+No Bybit API key is required. The collector uses public market-data endpoints and public WebSocket streams only. Do not add a Bybit key; this build has no private account or order route.
+
+## What starts
+
+- The worker discovers active Bybit spot instruments through the public instruments catalog.
+- It subscribes to closed 5-minute candles, order-book snapshots and public trades in bounded batches.
+- Closed candles are stored on the persistent disk; Scout context snapshots and research-only EMA/ATR breakout candidates are appended to the event store.
+- The mobile dashboard shows service health, risk policy, stored candles and recent events.
+
+## Safety and limitations
+
+- Paper-only. `real_trading_enabled=false`; there is no live execution adapter.
+- Shield defaults to kill switch ON. Pilot refuses orders without Shield approval.
+- The configured risk ceiling is 2% of the 4,500 USDT reference equity (90 USDT), not 3%.
+- The EMA/ATR breakout is a research candidate only. It must pass cost-aware walk-forward testing and paper-forward review before any paper strategy is promoted.
+- The optional LLM adapter is not active unless an operator supplies a compatible API key and model configuration. The deterministic data pipeline does not depend on an LLM key.
+- Render must keep the service and persistent disk running; this is not provided by the six-hour GitHub Actions workflow.
