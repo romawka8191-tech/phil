@@ -28,14 +28,16 @@ async def run(stop):
     from .storage import HistoricalStore
     store=HistoricalStore(store_path)
     tasks=[]
+    flow_limit=max(0,int(os.getenv("QTI_FLOW_SYMBOLS","30")))
+    flow_symbols=ranked[:flow_limit]
+    flow_set=set(flow_symbols)
+    candle_symbols=[symbol for symbol in symbols if symbol not in flow_set]
     candle_batch_size=100
-    for offset in range(0,len(symbols),candle_batch_size):
-        batch=symbols[offset:offset+candle_batch_size]
+    for offset in range(0,len(candle_symbols),candle_batch_size):
+        batch=candle_symbols[offset:offset+candle_batch_size]
         tasks.append(asyncio.create_task(run_bybit_symbols(
             batch,interval,category,store=store,stop_event=stop,
             include_orderbook=False,include_trades=False)))
-    flow_limit=max(0,int(os.getenv("QTI_FLOW_SYMBOLS","30")))
-    flow_symbols=ranked[:flow_limit]
     for offset in range(0,len(flow_symbols),20):
         batch=flow_symbols[offset:offset+20]
         tasks.append(asyncio.create_task(run_bybit_symbols(
