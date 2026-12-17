@@ -34,6 +34,8 @@ class PaperEngine:
                 or not math.isfinite(spec.fee_rate) or spec.fee_rate < 0):
             raise ValueError("Exit instrument or fee specification mismatch")
         tick=spec.price_tick
+        slip=spec.slippage_bps/10000.0
+        exit_price=exit_price*(1-slip if position.side=="long" else 1+slip)
         exit_price=(math.floor(exit_price/tick+1e-12)*tick if position.side=="long"
                     else math.ceil(exit_price/tick-1e-12)*tick)
         gross = ((exit_price - position.entry_fill) if position.side == "long"
