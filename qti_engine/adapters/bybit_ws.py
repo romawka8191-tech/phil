@@ -103,11 +103,12 @@ class BybitWebSocket:
             delay=min(self.max_backoff,delay*2)
 
     @staticmethod
-    def topics_for(symbol, interval="5", orderbook_depth=50, include_trades=True):
+    def topics_for(symbol, interval="5", orderbook_depth=50, include_orderbook=True, include_trades=True):
         if not symbol or not symbol.isalnum():
             raise ValueError("invalid symbol")
-        topics=[f"kline.{interval}.{symbol.upper()}",
-                f"orderbook.{orderbook_depth}.{symbol.upper()}"]
+        topics=[f"kline.{interval}.{symbol.upper()}"]
+        if include_orderbook:
+            topics.append(f"orderbook.{orderbook_depth}.{symbol.upper()}")
         if include_trades:
             topics.append(f"publicTrade.{symbol.upper()}")
         return topics
