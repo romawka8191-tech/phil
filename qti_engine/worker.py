@@ -9,7 +9,7 @@ from .strategies import ema_atr_breakout
 def _iso_ms(value):
     return datetime.fromtimestamp(int(value)/1000,tz=timezone.utc).isoformat()
 
-async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,stop_event=None,include_orderbook=True,include_trades=True):
+async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,stop_event=None,include_orderbook=True,include_trades=True,coordinator=None):
     """One read-only public connection for a bounded batch of symbols."""
     store=store or HistoricalStore()
     stop_event=stop_event or asyncio.Event()
@@ -62,15 +62,25 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
                     recent=trades_by_symbol.get(symbol,[])
                     recent=[t for t in recent if 0 <= (datetime.now(timezone.utc)-datetime.fromisoformat(t["timestamp"])).total_seconds() <= 120]
                     try:
-                        snapshot=build_snapshot(symbol,interval,bars,received,orderbook=book,
-                                                 trades=recent or None,max_age_seconds=120)
+                        payload={"symbol":symbol,"timeframe":interval,"bars":bars,
+                                 "data_received_at":received,"orderbook":book,
+                                 "trades":recent or None,"max_age_seconds":120}
+                        if coordinator is not None:
+                            scout_result=coordinator.request("Scout","scan",payload)
+                            snapshot=scout_result["snapshot"]
+                            candidate=scout_result["candidate"]
+                            decision=scout_result["decision"]
+                        else:
+                            snapshot=build_snapshot(symbol,interval,bars,received,orderbook=book,
+                                                     trades=recent or None,max_age_seconds=120)
+                            candidate=ema_atr_breakout(bars)
+                            decision="REQUIRES_LAB_AND_SHIELD" if candidate else "NO_SETUP"
                         store.record_event("scout_snapshot",snapshot,venue="BYBIT",
                                            symbol=symbol,timestamp=received)
-                        candidate=ema_atr_breakout(bars)
                         if candidate:
                             store.record_event("scout_candidate",{
                                 "candidate":candidate,"snapshot_as_of":snapshot["as_of"],
-                                "decision":"REQUIRES_LAB_AND_SHIELD","execution_allowed":False
+                                "decision":decision,"execution_allowed":False
                             },venue="BYBIT",symbol=symbol,timestamp=received)
                     except Exception as exc:
                         store.record_event("scout_snapshot_error",{"error":type(exc).__name__},
