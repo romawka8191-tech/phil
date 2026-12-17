@@ -267,6 +267,9 @@ class BybitPublicData:
                 except (KeyError,TypeError,ValueError) as exc:
                     raise MarketDataError("Malformed Bybit instrument metadata") from exc
             pages+=1
+            if category=="spot":
+                cursor=None
+                break
             cursor=result.get("nextPageCursor")
             if not cursor: break
         if not output:
