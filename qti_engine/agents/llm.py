@@ -10,7 +10,7 @@ class AgentProviderError(RuntimeError): pass
 
 class OpenAIChatAgent:
     def __init__(self,role,*,api_key=None,model=None,base_url=None,timeout=35):
-        allowed={"COORDINATOR","SCOUT","LAB","SHIELD","JOURNAL","ADAPTIVE_LEARNING"}
+        allowed={"COORDINATOR","SCOUT","LAB","SHIELD","JOURNAL","PILOT","ADAPTIVE_LEARNING"}
         role=role.upper()
         if role not in allowed: raise ValueError("unknown agent role")
         self.role=role
