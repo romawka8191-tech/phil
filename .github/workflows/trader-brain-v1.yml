@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: trader-brain-v1-checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   paper-engine:
