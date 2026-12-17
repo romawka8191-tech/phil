@@ -9,7 +9,7 @@ from .strategies import ema_atr_breakout
 def _iso_ms(value):
     return datetime.fromtimestamp(int(value)/1000,tz=timezone.utc).isoformat()
 
-async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,stop_event=None):
+async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,stop_event=None,include_orderbook=True,include_trades=True):
     """One read-only public connection for a bounded batch of symbols."""
     store=store or HistoricalStore()
     stop_event=stop_event or asyncio.Event()
@@ -18,7 +18,8 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
         raise ValueError("at least one Bybit symbol is required")
     topics=[]
     for symbol in normalized:
-        topics.extend(BybitWebSocket.topics_for(symbol,interval))
+        topics.extend(BybitWebSocket.topics_for(symbol,interval,
+            include_orderbook=include_orderbook,include_trades=include_trades))
     def persist(message):
         topic=message.get("topic","")
         parts=topic.split(".")
