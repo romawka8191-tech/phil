@@ -26,6 +26,7 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,
     book_states={}
     trades_by_symbol={}
     specs={}
+    last_lab_eval={}
     for symbol in normalized:
         topics.extend(BybitWebSocket.topics_for(symbol,interval,
             include_orderbook=include_orderbook,include_trades=include_trades))
@@ -114,8 +115,12 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,
                                 "candidate":candidate,"snapshot_as_of":snapshot["as_of"],
                                 "decision":decision,"execution_allowed":False
                             },venue="BYBIT",symbol=symbol,timestamp=received)
+                            now=datetime.now(timezone.utc)
+                            lab_due=(symbol not in last_lab_eval or
+                                     (now-last_lab_eval[symbol]).total_seconds()>=3600)
                             if (auto_paper and coordinator is not None and public_data is not None
-                                    and len(bars)>=800 and len(bars)%12==0):
+                                    and len(bars)>=800 and lab_due):
+                                last_lab_eval[symbol]=now
                                 try:
                                     spec=specs.get(symbol)
                                     if spec is None:
