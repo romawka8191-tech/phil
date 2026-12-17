@@ -1,0 +1,53 @@
+name: Trader Brain v1 - Paper Engine Checks
+
+on:
+  push:
+    branches: [trader-brain-v1]
+  pull_request:
+    branches: [trader-brain-v1]
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trader-brain-v1-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paper-engine:
+    name: Offline safety and engine tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile Python sources
+        run: python -m compileall -q qti_engine tests
+      - name: Run QTI tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Enforce paper-only configuration
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("config/qti_paper_policy.json").read_text())
+          assert p["mode"] == "paper_only"
+          assert p["real_trading_enabled"] is False
+          assert p["kill_switch_default"] is True
+          assert p["live_execution_adapter"] is None
+          assert 0 < p["risk_per_trade_pct"] <= 0.02
+          assert 0 < p["max_open_risk_pct"] <= 0.02
+          assert 0 < p["max_daily_loss_pct"] <= 0.02
+          print("PASS: paper-only, kill switch ON, risk caps <= 2%")
+          PY
