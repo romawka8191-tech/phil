@@ -17,6 +17,8 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
     if not normalized:
         raise ValueError("at least one Bybit symbol is required")
     topics=[]
+    latest_books={}
+    trades_by_symbol={}
     for symbol in normalized:
         topics.extend(BybitWebSocket.topics_for(symbol,interval,
             include_orderbook=include_orderbook,include_trades=include_trades))
@@ -26,6 +28,20 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
         symbol=parts[-1].upper() if len(parts)>=2 else None
         data=message.get("data",[])
         ts=message.get("ts") or message.get("cts")
+        if topic.startswith("orderbook.") and isinstance(data,dict) and symbol:
+            book_ts=message.get("ts") or data.get("ts") or message.get("cts")
+            if book_ts:
+                latest_books[symbol]={"bids":data.get("b",[]),"asks":data.get("a",[]),
+                                      "timestamp":_iso_ms(book_ts)}
+        if topic.startswith("publicTrade.") and isinstance(data,list) and symbol:
+            bucket=trades_by_symbol.setdefault(symbol,[])
+            for row in data:
+                trade_ts=row.get("T") or ts
+                if trade_ts:
+                    bucket.append({"price":float(row["p"]),"qty":float(row["v"]),
+                                   "side":row["S"],"timestamp":_iso_ms(trade_ts)})
+            if len(bucket)>1000:
+                del bucket[:-1000]
         if topic.startswith("kline.") and isinstance(data,list) and symbol:
             closed=[]
             for row in data:
@@ -39,7 +55,14 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
                 bars=store.load_bars("BYBIT",symbol,interval,limit=120)
                 if len(bars)>=50:
                     received=message.get("_received_at") or datetime.now(timezone.utc).isoformat()
-                    snapshot=build_snapshot(symbol,interval,bars,received,max_age_seconds=120)
+                    book=latest_books.get(symbol)
+                    if book:
+                        book_age=(datetime.now(timezone.utc)-datetime.fromisoformat(book["timestamp"])).total_seconds()
+                        if book_age< -5 or book_age>120: book=None
+                    recent=trades_by_symbol.get(symbol,[])
+                    recent=[t for t in recent if 0 <= (datetime.now(timezone.utc)-datetime.fromisoformat(t["timestamp"])).total_seconds() <= 120]
+                    snapshot=build_snapshot(symbol,interval,bars,received,orderbook=book,
+                                             trades=recent or None,max_age_seconds=120)
                     store.record_event("scout_snapshot",snapshot,venue="BYBIT",
                                        symbol=symbol,timestamp=received)
                     candidate=ema_atr_breakout(bars)
