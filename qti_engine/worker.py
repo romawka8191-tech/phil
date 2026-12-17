@@ -4,6 +4,7 @@ from datetime import datetime,timezone
 from .adapters.bybit_ws import BybitWebSocket
 from .storage import HistoricalStore
 from .scout import build_snapshot
+from .strategies import ema_atr_breakout
 
 def _iso_ms(value):
     return datetime.fromtimestamp(int(value)/1000,tz=timezone.utc).isoformat()
@@ -40,6 +41,12 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
                     snapshot=build_snapshot(symbol,interval,bars,received,max_age_seconds=120)
                     store.record_event("scout_snapshot",snapshot,venue="BYBIT",
                                        symbol=symbol,timestamp=received)
+                    candidate=ema_atr_breakout(bars)
+                    if candidate:
+                        store.record_event("scout_candidate",{
+                            "candidate":candidate,"snapshot_as_of":snapshot["as_of"],
+                            "decision":"REQUIRES_LAB_AND_SHIELD","execution_allowed":False
+                        },venue="BYBIT",symbol=symbol,timestamp=received)
         store.record_event("bybit_ws:"+topic,{"message":message},
                            venue="BYBIT",symbol=symbol,
                            timestamp=_iso_ms(ts) if ts else None)
