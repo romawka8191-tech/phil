@@ -13,8 +13,12 @@ async def run(stop):
         if not catalog.get("complete",False):
             raise RuntimeError("Bybit instrument catalog is incomplete; refusing to claim full-market coverage")
         symbols=[item["symbol"] for item in catalog["instruments"]]
+        ticker_rows=await asyncio.to_thread(BybitPublicData().tickers,category)
+        turnover={row["symbol"]:row["turnover_24h"] for row in ticker_rows}
+        ranked=[symbol for symbol in sorted(symbols,key=lambda s:turnover.get(s,0),reverse=True)]
     else:
         symbols=[x.strip().upper() for x in os.getenv("QTI_BYBIT_SYMBOLS","BTCUSDT,ETHUSDT").split(",") if x.strip()]
+        ranked=list(symbols)
     maximum=int(os.getenv("QTI_MAX_SYMBOLS","0"))
     if maximum>0:
         symbols=symbols[:maximum]
@@ -24,11 +28,19 @@ async def run(stop):
     from .storage import HistoricalStore
     store=HistoricalStore(store_path)
     tasks=[]
-    batch_size=50
-    for offset in range(0,len(symbols),batch_size):
-        batch=symbols[offset:offset+batch_size]
+    candle_batch_size=100
+    for offset in range(0,len(symbols),candle_batch_size):
+        batch=symbols[offset:offset+candle_batch_size]
         tasks.append(asyncio.create_task(run_bybit_symbols(
-            batch,interval,category,store=store,stop_event=stop)))
+            batch,interval,category,store=store,stop_event=stop,
+            include_orderbook=False,include_trades=False)))
+    flow_limit=max(0,int(os.getenv("QTI_FLOW_SYMBOLS","30")))
+    flow_symbols=ranked[:flow_limit]
+    for offset in range(0,len(flow_symbols),20):
+        batch=flow_symbols[offset:offset+20]
+        tasks.append(asyncio.create_task(run_bybit_symbols(
+            batch,interval,category,store=store,stop_event=stop,
+            include_orderbook=True,include_trades=True)))
     refs=[x.strip() for x in os.getenv("QTI_REFERENCE_SYMBOLS","XAU/USD,XAG/USD,EUR/USD,GBP/USD,USD/JPY").split(",") if x.strip()]
     if os.getenv("TWELVEDATA_API_KEY") and refs:
         tasks.append(asyncio.create_task(run_twelvedata_polling(refs,
@@ -40,7 +52,8 @@ async def run(stop):
         for task in tasks:
             if not task.done(): task.cancel()
         await asyncio.gather(*tasks,return_exceptions=True)
-    return {"category":category,"symbols":len(symbols),"batches":len(tasks),"stopped":True}
+    return {"category":category,"symbols":len(symbols),"flow_symbols":len(flow_symbols),
+            "batches":len(tasks),"stopped":True}
 
 async def main():
     stop=asyncio.Event()
