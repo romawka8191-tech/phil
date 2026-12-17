@@ -14,6 +14,17 @@ class Journal:
             from .storage import HistoricalStore
             self.store=HistoricalStore(db_path)
 
+    def read_all(self):
+        if not self.path.exists():
+            return []
+        rows=[]
+        with self.path.open("r",encoding="utf-8") as f:
+            for line in f:
+                line=line.strip()
+                if line:
+                    rows.append(json.loads(line))
+        return rows
+
     def record(self, event_type, payload):
         row = {"ts": utc_now_iso(), "event_type": event_type, "payload": payload}
         with self.path.open("a", encoding="utf-8") as f:
