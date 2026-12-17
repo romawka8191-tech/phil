@@ -50,3 +50,28 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
 
 async def run_bybit_stream(symbol,interval="5",category="spot",*,store=None,stop_event=None):
     return await run_bybit_symbols([symbol],interval,category,store=store,stop_event=stop_event)
+
+
+async def run_twelvedata_polling(symbols,interval="5min",*,store=None,stop_event=None,poll_seconds=60):
+    """Poll closed metals/FX bars from Twelve Data; API key and plan are operator supplied."""
+    import os
+    store=store or HistoricalStore()
+    stop_event=stop_event or asyncio.Event()
+    from .adapters.twelvedata import TwelveData
+    client=TwelveData()
+    while not stop_event.is_set():
+        for symbol in symbols:
+            if stop_event.is_set(): break
+            try:
+                bars=await asyncio.to_thread(client.bars,symbol,interval,500)
+                store.upsert_bars("TWELVEDATA",symbol,interval,bars)
+                store.record_event("reference_feed_update",{"bar_count":len(bars),"source":"twelvedata"},
+                                   venue="TWELVEDATA",symbol=symbol,timestamp=bars[-1]["timestamp"])
+            except Exception as exc:
+                store.record_event("reference_feed_error",{"error":type(exc).__name__},
+                                   venue="TWELVEDATA",symbol=symbol)
+        try:
+            await asyncio.wait_for(stop_event.wait(),timeout=poll_seconds)
+        except asyncio.TimeoutError:
+            pass
+    return {"symbols":list(symbols),"source":"twelvedata","stopped":True}
