@@ -12,7 +12,9 @@ from .runtime import AgentBus,CoordinatorRuntime
 def build_agent_team(*,journal=None,shield=None,strategies=None):
     journal=journal or Journal()
     shield=shield or Shield()
-    strategies=strategies or {}
+    if strategies is None:
+        from ..strategies import ema_atr_breakout
+        strategies={"ema_atr_breakout_v1":ema_atr_breakout}
     paper=PaperEngine()
     positions={}
     specs={}
