@@ -10,6 +10,7 @@ class ServiceSmokeTests(unittest.TestCase):
         self.assertIn("/api/health",paths)
         self.assertIn("/api/worker-health",paths)
         self.assertIn("/api/agents",paths)
+        self.assertIn("/api/candidates",paths)
 
     def test_market_data_topics_can_be_bounded(self):
         candle_only=BybitWebSocket.topics_for(
