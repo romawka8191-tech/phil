@@ -6,13 +6,17 @@ from .api import create_app
 from .run_worker import run
 from .agents.defaults import build_agent_team
 from .journal import Journal
+from .shield import Shield,RiskPolicy
+import os
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     stop=asyncio.Event()
     app.state.worker_error=None
     app.state.worker_result=None
-    app.state.coordinator=build_agent_team(journal=Journal())
+    paper_kill_switch=os.getenv("QTI_PAPER_KILL_SWITCH","true").lower() not in ("0","false","no")
+    app.state.coordinator=build_agent_team(
+        journal=Journal(),shield=Shield(RiskPolicy(kill_switch=paper_kill_switch)))
     async def worker_task():
         try:
             app.state.worker_result=await run(stop,coordinator=app.state.coordinator)
