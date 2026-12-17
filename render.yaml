@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: quantum-trading-intelligence
+    runtime: python
+    plan: starter
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn qti_engine.serve:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    disk:
+      name: qti-persistent-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: QTI_HISTORY_DB
+        value: /var/data/qti_history.sqlite3
+      - key: QTI_JOURNAL_PATH
+        value: /var/data/qti_events.jsonl
+      - key: QTI_AUTO_DISCOVER
+        value: "true"
+      - key: QTI_BYBIT_CATEGORY
+        value: spot
+      - key: QTI_BYBIT_INTERVAL
+        value: "5"
+      - key: QTI_MAX_SYMBOLS
+        value: "0"
+      - key: QTI_DASHBOARD_TOKEN
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.12.8
