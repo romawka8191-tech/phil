@@ -4,15 +4,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from .api import create_app
 from .run_worker import run
+from .agents.defaults import build_agent_team
+from .journal import Journal
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     stop=asyncio.Event()
     app.state.worker_error=None
     app.state.worker_result=None
+    app.state.coordinator=build_agent_team(journal=Journal())
     async def worker_task():
         try:
-            app.state.worker_result=await run(stop)
+            app.state.worker_result=await run(stop,coordinator=app.state.coordinator)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -39,3 +42,10 @@ def worker_health():
         "real_trading_enabled":False,
         "mode":"paper_only"
     }
+
+@app.get("/api/agents")
+def agents_status():
+    coordinator=getattr(app.state,"coordinator",None)
+    if coordinator is None:
+        return {"status":"starting","agents":[],"real_trading_enabled":False}
+    return {**coordinator.status(),"status":"ready"}
