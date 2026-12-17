@@ -14,7 +14,9 @@ async def run(stop,coordinator=None):
         catalog=await asyncio.to_thread(public.instruments,category,1000,10)
         if not catalog.get("complete",False):
             raise RuntimeError("Bybit instrument catalog is incomplete; refusing to claim full-market coverage")
-        symbols=[item["symbol"] for item in catalog["instruments"]]
+        # The risk engine is denominated in USDT; do not mix quote currencies.
+        symbols=[item["symbol"] for item in catalog["instruments"]
+                 if item.get("quote_coin")=="USDT"]
         ticker_rows=await asyncio.to_thread(public.tickers,category)
         turnover={row["symbol"]:row["turnover_24h"] for row in ticker_rows}
         ranked=[symbol for symbol in sorted(symbols,key=lambda s:turnover.get(s,0),reverse=True)]
