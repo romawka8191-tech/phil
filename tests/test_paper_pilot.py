@@ -36,6 +36,22 @@ class PaperPilotTests(unittest.TestCase):
             self.assertEqual(result["reason"],"KILL_SWITCH_ON")
             self.assertIs(result["real_order_sent"],False)
 
+    def test_open_paper_position_survives_restart_and_stop_closes_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"events.jsonl"
+            shield=Shield(RiskPolicy(kill_switch=False))
+            first=build_agent_team(journal=Journal(path),shield=shield)
+            opened=first.request("Pilot","open",self._payload())
+            self.assertEqual(opened["status"],"PAPER_OPENED")
+            restarted=build_agent_team(journal=Journal(path),shield=Shield(RiskPolicy(kill_switch=False)))
+            result=restarted.request("Pilot","update_bar",{
+                "action":"update_bar","symbol":"BTCUSDT",
+                "bar":{"open":100000.0,"high":100100.0,"low":98900.0,"close":99500.0}
+            })
+            self.assertEqual(result["status"],"PAPER_BAR_PROCESSED")
+            self.assertEqual(len(result["closed_positions"]),1)
+            self.assertIs(result["real_order_sent"],False)
+
     def test_pilot_opens_and_closes_paper_position_after_shield_approval(self):
         with tempfile.TemporaryDirectory() as d:
             journal=Journal(Path(d)/"events.jsonl")
