@@ -43,6 +43,8 @@ class Shield:
             return reject("INSTRUMENT_MISMATCH")
         if intent.side not in ("long", "short"):
             return reject("INVALID_SIDE")
+        if spec.market_type == "spot" and intent.side == "short":
+            return reject("SHORT_NOT_ALLOWED_ON_SPOT")
         nums = (intent.entry, intent.stop, intent.target, spec.contract_multiplier,
                 spec.qty_step, spec.min_qty, spec.min_notional, spec.price_tick)
         if not all(math.isfinite(x) and x > 0 for x in nums):
