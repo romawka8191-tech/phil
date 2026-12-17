@@ -223,7 +223,8 @@ class BybitPublicData:
             tick=float(price["tickSize"])
             if category=="spot":
                 qty_step=float(lot["basePrecision"])
-                min_qty=float(lot["minOrderQty"])
+                # Bybit marks spot minOrderQty as deprecated; minOrderAmt is authoritative.
+                min_qty=qty_step
                 min_notional=float(lot["minOrderAmt"])
             else:
                 qty_step=float(lot["qtyStep"])
@@ -247,8 +248,10 @@ class BybitPublicData:
             raise ValueError("invalid instrument catalog parameters")
         cursor=None; output=[]; pages=0
         while pages<max_pages:
-            params={"category":category,"limit":int(limit)}
-            if cursor: params["cursor"]=cursor
+            params={"category":category}
+            if category!="spot":
+                params["limit"]=int(limit)
+                if cursor: params["cursor"]=cursor
             result=self._get("/v5/market/instruments-info",params)
             rows=result.get("list")
             if not isinstance(rows,list):
