@@ -27,6 +27,7 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,
     trades_by_symbol={}
     specs={}
     last_lab_eval={}
+    last_snapshot_at={}
     for symbol in normalized:
         topics.extend(BybitWebSocket.topics_for(symbol,interval,
             include_orderbook=include_orderbook,include_trades=include_trades))
@@ -108,8 +109,13 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,
                                 orderbook=book,trades=recent or None,max_age_seconds=120)
                             candidate=ema_atr_breakout(bars)
                             decision="REQUIRES_LAB_AND_SHIELD" if candidate else "NO_SETUP"
-                        store.record_event("scout_snapshot",snapshot,venue="BYBIT",
-                                           symbol=symbol,timestamp=received)
+                        now=datetime.now(timezone.utc)
+                        snapshot_due=(symbol not in last_snapshot_at or
+                                      (now-last_snapshot_at[symbol]).total_seconds()>=3600)
+                        if candidate or snapshot_due:
+                            store.record_event("scout_snapshot",snapshot,venue="BYBIT",
+                                               symbol=symbol,timestamp=received)
+                            last_snapshot_at[symbol]=now
                         if candidate:
                             store.record_event("scout_candidate",{
                                 "candidate":candidate,"snapshot_as_of":snapshot["as_of"],
@@ -181,9 +187,6 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,
                     except Exception as exc:
                         store.record_event("scout_snapshot_error",{"error":type(exc).__name__},
                                            venue="BYBIT",symbol=symbol,timestamp=received)
-                store.record_event("bybit_kline_closed",{"bars_saved":len(closed)},
-                                   venue="BYBIT",symbol=symbol,
-                                   timestamp=_iso_ms(ts) if ts else None)
     client=BybitWebSocket(category,topics,persist)
     await client.run_forever(stop_event)
     return {"symbols":normalized,"reconnect_count":client.reconnect_count,
