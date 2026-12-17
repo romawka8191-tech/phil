@@ -29,7 +29,7 @@ This is a no-card, scheduled alternative to a continuously running cloud VM.
 4. Choose Run workflow once to start the first scan.
 5. Open that run and inspect the Bybit public scan job log. A successful run prints a JSON summary with status ok, bar/event counts, mode paper_only and real_trading_enabled false.
 
-The workflow is also scheduled every 15 minutes. GitHub may delay scheduled starts; it does not guarantee exact timing or continuous uptime.
+The workflow is also scheduled every 15 minutes, but GitHub only runs scheduled workflows from the repository default branch. This project currently lives on the trader-brain-v1 branch. For automatic scheduled scans, set trader-brain-v1 as the repository default branch in Settings → General → Default branch. Until then, the push trigger (after commits to this branch) and manual Run workflow remain available. GitHub may delay scheduled starts; it does not guarantee exact timing or continuous uptime.
 
 ## Risk boundary
 
