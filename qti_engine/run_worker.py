@@ -22,6 +22,8 @@ async def run(stop,coordinator=None):
     maximum=int(os.getenv("QTI_MAX_SYMBOLS","0"))
     if maximum>0:
         symbols=symbols[:maximum]
+    selected=set(symbols)
+    ranked=[symbol for symbol in ranked if symbol in selected]
     if not symbols:
         raise RuntimeError("Bybit returned no active instruments")
     store_path=os.getenv("QTI_HISTORY_DB","data/qti_history.sqlite3")
