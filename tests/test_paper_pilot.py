@@ -36,6 +36,16 @@ class PaperPilotTests(unittest.TestCase):
             self.assertEqual(result["reason"],"KILL_SWITCH_ON")
             self.assertIs(result["real_order_sent"],False)
 
+    def test_shield_rejects_shorting_on_spot(self):
+        with tempfile.TemporaryDirectory() as d:
+            payload=self._payload()
+            payload["intent"].update({"side":"short","stop":101000.0,"target":98000.0})
+            team=build_agent_team(journal=Journal(Path(d)/"events.jsonl"),
+                                  shield=Shield(RiskPolicy(kill_switch=False)))
+            result=team.request("Pilot","open",payload)
+            self.assertEqual(result["status"],"REJECTED_BY_SHIELD")
+            self.assertEqual(result["reason"],"SHORT_NOT_ALLOWED_ON_SPOT")
+
     def test_open_paper_position_survives_restart_and_stop_closes_it(self):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"events.jsonl"
