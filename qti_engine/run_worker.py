@@ -42,7 +42,7 @@ async def run(stop,coordinator=None):
         async def prefill(symbol):
             async with semaphore:
                 try:
-                    bars=await asyncio.to_thread(public.klines,symbol,interval,category,200,False)
+                    bars=await asyncio.to_thread(public.klines,symbol,interval,category,1000,False)
                     store.upsert_bars("BYBIT",symbol,interval,bars)
                     store.record_event("history_prefill",{"bar_count":len(bars)},
                                        venue="BYBIT",symbol=symbol,
