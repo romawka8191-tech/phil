@@ -176,6 +176,29 @@ class BybitPublicData:
             raise MarketDataError("Negative long/short ratio")
         return out
 
+
+    def tickers(self, category="spot"):
+        """Return public 24h turnover metadata for all active symbols in a category."""
+        if category not in _ALLOWED:
+            raise ValueError("category must be spot, linear or inverse")
+        result=self._get("/v5/market/tickers", {"category":category})
+        rows=result.get("list")
+        if not isinstance(rows,list):
+            raise MarketDataError("Malformed Bybit ticker catalog")
+        output=[]
+        try:
+            for row in rows:
+                symbol=row["symbol"]
+                turnover=float(row.get("turnover24h",0) or 0)
+                volume=float(row.get("volume24h",0) or 0)
+                last=float(row.get("lastPrice",0) or 0)
+                if symbol and turnover>=0 and volume>=0 and last>=0:
+                    output.append({"symbol":symbol,"turnover_24h":turnover,
+                                   "volume_24h":volume,"last_price":last})
+        except (KeyError,TypeError,ValueError) as exc:
+            raise MarketDataError("Malformed ticker row") from exc
+        return sorted(output,key=lambda x:x["turnover_24h"],reverse=True)
+
     def instrument_spec(self, symbol, category="spot", fee_rate=None, slippage_bps=2.0):
         """Fetch exchange lot/tick limits. Fee rate must be supplied from the user's fee tier."""
         if category not in ("spot", "linear"):
