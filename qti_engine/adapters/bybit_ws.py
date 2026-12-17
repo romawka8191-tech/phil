@@ -59,7 +59,9 @@ class BybitWebSocket:
             heartbeat=None
             try:
                 async with await self._connect() as ws:
-                    await ws.send(json.dumps({"op":"subscribe","args":self.topics}))
+                    for offset in range(0,len(self.topics),10):
+                        await ws.send(json.dumps({"op":"subscribe","args":self.topics[offset:offset+10]}))
+                        await asyncio.sleep(0.1)
                     heartbeat=asyncio.create_task(self._heartbeat(ws))
                     delay=self.min_backoff
                     async for raw in ws:
