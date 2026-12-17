@@ -1,0 +1,17 @@
+[Unit]
+Description=Quantum Trading Intelligence paper-only engine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/qti
+EnvironmentFile=/etc/qti.env
+ExecStart=/opt/qti/.venv/bin/uvicorn qti_engine.serve:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
