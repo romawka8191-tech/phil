@@ -7,13 +7,15 @@ from .adapters.bybit_public import BybitPublicData
 
 async def run(stop,coordinator=None):
     category=os.getenv("QTI_BYBIT_CATEGORY","spot").lower()
+    public=BybitPublicData()
+    auto_paper=os.getenv("QTI_PAPER_AUTOTRADE","false").lower() in ("1","true","yes")
     interval=os.getenv("QTI_BYBIT_INTERVAL","5")
     if os.getenv("QTI_AUTO_DISCOVER","true").lower() in ("1","true","yes"):
-        catalog=await asyncio.to_thread(BybitPublicData().instruments,category,1000,10)
+        catalog=await asyncio.to_thread(public.instruments,category,1000,10)
         if not catalog.get("complete",False):
             raise RuntimeError("Bybit instrument catalog is incomplete; refusing to claim full-market coverage")
         symbols=[item["symbol"] for item in catalog["instruments"]]
-        ticker_rows=await asyncio.to_thread(BybitPublicData().tickers,category)
+        ticker_rows=await asyncio.to_thread(public.tickers,category)
         turnover={row["symbol"]:row["turnover_24h"] for row in ticker_rows}
         ranked=[symbol for symbol in sorted(symbols,key=lambda s:turnover.get(s,0),reverse=True)]
     else:
@@ -35,7 +37,6 @@ async def run(stop,coordinator=None):
     },venue="BYBIT")
     if os.getenv("QTI_HISTORY_PREFILL","true").lower() in ("1","true","yes"):
         semaphore=asyncio.Semaphore(max(1,int(os.getenv("QTI_PREFILL_CONCURRENCY","5"))))
-        public=BybitPublicData()
         async def prefill(symbol):
             async with semaphore:
                 try:
@@ -58,12 +59,14 @@ async def run(stop,coordinator=None):
         batch=candle_symbols[offset:offset+candle_batch_size]
         tasks.append(asyncio.create_task(run_bybit_symbols(
             batch,interval,category,store=store,stop_event=stop,
-            include_orderbook=False,include_trades=False,coordinator=coordinator)))
+            include_orderbook=False,include_trades=False,coordinator=coordinator,
+            auto_paper=auto_paper,public_data=public)))
     for offset in range(0,len(flow_symbols),20):
         batch=flow_symbols[offset:offset+20]
         tasks.append(asyncio.create_task(run_bybit_symbols(
             batch,interval,category,store=store,stop_event=stop,
-            include_orderbook=True,include_trades=True,coordinator=coordinator)))
+            include_orderbook=True,include_trades=True,coordinator=coordinator,
+            auto_paper=auto_paper,public_data=public)))
     refs=[x.strip() for x in os.getenv("QTI_REFERENCE_SYMBOLS","XAU/USD,XAG/USD,EUR/USD,GBP/USD,USD/JPY").split(",") if x.strip()]
     if os.getenv("TWELVEDATA_API_KEY") and refs:
         tasks.append(asyncio.create_task(run_twelvedata_polling(refs,
