@@ -61,16 +61,20 @@ async def run_bybit_symbols(symbols,interval="5",category="spot",*,store=None,st
                         if book_age< -5 or book_age>120: book=None
                     recent=trades_by_symbol.get(symbol,[])
                     recent=[t for t in recent if 0 <= (datetime.now(timezone.utc)-datetime.fromisoformat(t["timestamp"])).total_seconds() <= 120]
-                    snapshot=build_snapshot(symbol,interval,bars,received,orderbook=book,
-                                             trades=recent or None,max_age_seconds=120)
-                    store.record_event("scout_snapshot",snapshot,venue="BYBIT",
-                                       symbol=symbol,timestamp=received)
-                    candidate=ema_atr_breakout(bars)
-                    if candidate:
-                        store.record_event("scout_candidate",{
-                            "candidate":candidate,"snapshot_as_of":snapshot["as_of"],
-                            "decision":"REQUIRES_LAB_AND_SHIELD","execution_allowed":False
-                        },venue="BYBIT",symbol=symbol,timestamp=received)
+                    try:
+                        snapshot=build_snapshot(symbol,interval,bars,received,orderbook=book,
+                                                 trades=recent or None,max_age_seconds=120)
+                        store.record_event("scout_snapshot",snapshot,venue="BYBIT",
+                                           symbol=symbol,timestamp=received)
+                        candidate=ema_atr_breakout(bars)
+                        if candidate:
+                            store.record_event("scout_candidate",{
+                                "candidate":candidate,"snapshot_as_of":snapshot["as_of"],
+                                "decision":"REQUIRES_LAB_AND_SHIELD","execution_allowed":False
+                            },venue="BYBIT",symbol=symbol,timestamp=received)
+                    except Exception as exc:
+                        store.record_event("scout_snapshot_error",{"error":type(exc).__name__},
+                                           venue="BYBIT",symbol=symbol,timestamp=received)
         store.record_event("bybit_ws:"+topic,{"message":message},
                            venue="BYBIT",symbol=symbol,
                            timestamp=_iso_ms(ts) if ts else None)
