@@ -5,7 +5,7 @@ import signal
 from .worker import run_bybit_symbols,run_twelvedata_polling
 from .adapters.bybit_public import BybitPublicData
 
-async def run(stop):
+async def run(stop,coordinator=None):
     category=os.getenv("QTI_BYBIT_CATEGORY","spot").lower()
     interval=os.getenv("QTI_BYBIT_INTERVAL","5")
     if os.getenv("QTI_AUTO_DISCOVER","true").lower() in ("1","true","yes"):
@@ -37,12 +37,12 @@ async def run(stop):
         batch=candle_symbols[offset:offset+candle_batch_size]
         tasks.append(asyncio.create_task(run_bybit_symbols(
             batch,interval,category,store=store,stop_event=stop,
-            include_orderbook=False,include_trades=False)))
+            include_orderbook=False,include_trades=False,coordinator=coordinator)))
     for offset in range(0,len(flow_symbols),20):
         batch=flow_symbols[offset:offset+20]
         tasks.append(asyncio.create_task(run_bybit_symbols(
             batch,interval,category,store=store,stop_event=stop,
-            include_orderbook=True,include_trades=True)))
+            include_orderbook=True,include_trades=True,coordinator=coordinator)))
     refs=[x.strip() for x in os.getenv("QTI_REFERENCE_SYMBOLS","XAU/USD,XAG/USD,EUR/USD,GBP/USD,USD/JPY").split(",") if x.strip()]
     if os.getenv("TWELVEDATA_API_KEY") and refs:
         tasks.append(asyncio.create_task(run_twelvedata_polling(refs,
