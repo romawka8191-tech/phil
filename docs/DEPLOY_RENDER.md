@@ -22,8 +22,8 @@ No Bybit API key is required. The collector uses public market-data endpoints an
 
 ## Safety and limitations
 
-- Paper-only. `real_trading_enabled=false`; there is no live execution adapter.
-- Shield defaults to kill switch ON. Pilot refuses orders without Shield approval.
+- Paper-only. `real_trading_enabled=false`; there is no live execution adapter. The Blueprint enables only the simulated paper pipeline; it does not add any Bybit private API key or order endpoint.
+- Shield defaults to kill switch ON in code. The Blueprint explicitly releases that switch for the isolated paper simulator; Lab must still pass before Pilot can open a simulated position. The live-trading path remains absent.
 - The configured risk ceiling is 2% of the 4,500 USDT reference equity (90 USDT), not 3%.
 - The EMA/ATR breakout is a research candidate only. It must pass cost-aware walk-forward testing and paper-forward review before any paper strategy is promoted.
 - The optional LLM adapter is not active unless an operator supplies a compatible API key and model configuration. The deterministic data pipeline does not depend on an LLM key.
