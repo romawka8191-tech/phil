@@ -1,14 +1,14 @@
 """Small deterministic agent bus. No LLM credentials or live execution are included."""
 from dataclasses import dataclass,asdict
 from datetime import datetime,timezone
-import json
 import uuid
 
 ROUTES={
- "Coordinator":{"Scout","Lab","Shield","Journal","AdaptiveLearning"},
+ "Coordinator":{"Scout","Lab","Shield","Pilot","Journal","AdaptiveLearning"},
  "Scout":{"Coordinator","Lab"},
  "Lab":{"Coordinator","Shield"},
  "Shield":{"Coordinator","Journal"},
+ "Pilot":{"Coordinator","Journal"},
  "Journal":{"Coordinator"},
  "AdaptiveLearning":{"Coordinator","Lab"},
 }
@@ -49,7 +49,7 @@ class CoordinatorRuntime:
     def __init__(self,bus):
         self.bus=bus
     def request(self,agent,kind,payload):
-        if agent not in {"Scout","Lab","Shield","Journal","AdaptiveLearning"}:
+        if agent not in {"Scout","Lab","Shield","Pilot","Journal","AdaptiveLearning"}:
             raise ValueError("unknown agent")
         return self.bus.send("Coordinator",agent,kind,payload)
     def status(self):
