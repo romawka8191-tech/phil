@@ -1,6 +1,8 @@
 name: Trader Brain — scheduled paper market scan
 
 on:
+  push:
+    branches: [trader-brain-v1]
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
