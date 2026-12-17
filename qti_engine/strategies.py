@@ -22,9 +22,8 @@ def ema_atr_breakout(bars):
     close=float(current["close"])
     if close>prior_high and fast>slow and 50.0<=momentum<=72.0:
         side="long"
-    elif close<prior_low and fast<slow and 28.0<=momentum<=50.0:
-        side="short"
     else:
+        # This deployment is Bybit spot only; short selling is not enabled.
         return None
     distance=1.5*volatility
     reward=2.0*distance
