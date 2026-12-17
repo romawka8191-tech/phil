@@ -56,7 +56,7 @@ Do not treat a green web page as proof that the market collector is healthy. Ver
 
 ## Cost and limitations
 
-- OCI Always Free compute has a documented monthly allowance; it is not a paid trial credit. Capacity is not guaranteed in every region.
+- OCI Always Free compute has a documented monthly allowance; it is not a paid trial credit. Capacity is not guaranteed in every region. Oracle may reclaim an Always Free VM if, across a 7-day period, CPU p95, network utilization, and (for A1) memory utilization are all below 20%. Therefore this is the best no-monthly-fee attempt, not a contractual 24/7 uptime guarantee.
 - Oracle signup normally requires a payment card for identity verification. Oracle says a temporary authorization hold may occur; no one should upgrade the account or deploy resources outside the Always Free quota.
 - Cloudflare Quick Tunnels are temporary convenience URLs, not a production SLA; URLs can change after restarts.
 - This runs a paper simulator only. No Bybit private API key is used and no real order endpoint is present.
