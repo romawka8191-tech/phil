@@ -55,7 +55,7 @@ def build_agent_team(*,journal=None,shield=None,strategies=None):
         journal.record("paper_position_closed",{**result,"real_order_sent":False})
         return result
 
-    bus=AgentBus(journal=journal)
+    bus=AgentBus()
     def scout(message):
         p=message.payload
         snapshot=build_snapshot(p["symbol"],p["timeframe"],p["bars"],
