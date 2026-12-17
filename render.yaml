@@ -30,6 +30,10 @@ services:
         value: "true"
       - key: QTI_PREFILL_CONCURRENCY
         value: "5"
+      - key: QTI_PAPER_AUTOTRADE
+        value: "true"
+      - key: QTI_PAPER_KILL_SWITCH
+        value: "false"
       - key: QTI_DASHBOARD_TOKEN
         generateValue: true
       - key: PYTHON_VERSION
