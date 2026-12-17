@@ -24,6 +24,12 @@ services:
         value: "5"
       - key: QTI_MAX_SYMBOLS
         value: "0"
+      - key: QTI_FLOW_SYMBOLS
+        value: "30"
+      - key: QTI_HISTORY_PREFILL
+        value: "true"
+      - key: QTI_PREFILL_CONCURRENCY
+        value: "5"
       - key: QTI_DASHBOARD_TOKEN
         generateValue: true
       - key: PYTHON_VERSION
