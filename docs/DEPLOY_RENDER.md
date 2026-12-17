@@ -15,8 +15,8 @@ No Bybit API key is required. The collector uses public market-data endpoints an
 
 ## What starts
 
-- The worker discovers active Bybit spot instruments through the public instruments catalog.
-- It subscribes to closed 5-minute candles across all active spot pairs. Order-book snapshots and public trades are collected for the 30 highest-turnover pairs to keep the stream load bounded; this is a ranking, not a minimum-volume exclusion.
+- The worker discovers active Bybit spot instruments through the public instruments catalog and restricts the scan to USDT-quoted pairs so position risk stays denominated in USDT.
+- It subscribes to closed 5-minute candles across all active USDT-quoted spot pairs. Order-book snapshots and public trades are collected for the 30 highest-turnover pairs to keep the stream load bounded; this is a ranking, not a minimum-volume exclusion.
 - Closed candles are stored on the persistent disk; Scout context snapshots and research-only EMA/ATR breakout candidates are appended to the event store.
 - The mobile dashboard shows service health, risk policy, stored candles and recent events.
 
