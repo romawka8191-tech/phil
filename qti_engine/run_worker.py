@@ -27,6 +27,25 @@ async def run(stop,coordinator=None):
     store_path=os.getenv("QTI_HISTORY_DB","data/qti_history.sqlite3")
     from .storage import HistoricalStore
     store=HistoricalStore(store_path)
+    store.record_event("market_universe_discovered",{
+        "category":category,"symbol_count":len(symbols),
+        "flow_symbols":ranked[:max(0,int(os.getenv("QTI_FLOW_SYMBOLS","30"))) ]
+    },venue="BYBIT")
+    if os.getenv("QTI_HISTORY_PREFILL","true").lower() in ("1","true","yes"):
+        semaphore=asyncio.Semaphore(max(1,int(os.getenv("QTI_PREFILL_CONCURRENCY","5"))))
+        public=BybitPublicData()
+        async def prefill(symbol):
+            async with semaphore:
+                try:
+                    bars=await asyncio.to_thread(public.klines,symbol,interval,category,200,False)
+                    store.upsert_bars("BYBIT",symbol,interval,bars)
+                    store.record_event("history_prefill",{"bar_count":len(bars)},
+                                       venue="BYBIT",symbol=symbol,
+                                       timestamp=bars[-1]["timestamp"])
+                except Exception as exc:
+                    store.record_event("history_prefill_error",{"error":type(exc).__name__},
+                                       venue="BYBIT",symbol=symbol)
+        await asyncio.gather(*(prefill(symbol) for symbol in symbols))
     tasks=[]
     flow_limit=max(0,int(os.getenv("QTI_FLOW_SYMBOLS","30")))
     flow_symbols=ranked[:flow_limit]
