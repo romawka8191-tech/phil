@@ -34,6 +34,7 @@ footer{padding:18px 4px 30px;color:#8797ad;font-size:12px}
  <div class="card"><small>История свечей</small><div class="metric" id="bars-count">—</div></div>
 </section>
 <section class="card"><h3>Исторические свечи</h3><div class="row"><input id="symbol" value="BTCUSDT" aria-label="Символ"><input id="tf" value="5" aria-label="Таймфрейм"></div><button id="load-bars">Загрузить историю</button><div class="scroll"><table><thead><tr><th>Время UTC</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Vol</th></tr></thead><tbody id="bars"></tbody></table></div></section>
+<section class="card"><h3>Сигналы и бумажные сделки</h3><div id="signals" class="muted">Нет сигналов</div></section>
 <section class="card"><h3>Журнал событий</h3><div id="events" class="muted">Нет загруженных событий</div></section>
 <footer>Панель только для чтения. Она не отправляет ордера и не управляет биржевым аккаунтом. Не публикуй ключ доступа.</footer>
 <script>
@@ -52,6 +53,21 @@ async function refresh(){
  $("risk").textContent=fmt(s.risk_per_trade_usdt)+" USDT ("+(s.risk_per_trade_pct*100)+"%)";
  $("mode").textContent=s.mode;
  $("status").textContent="Подключено · реальные ордера отключены";
+ const c=await api("/api/candidates?limit=50"),signalRoot=$("signals");
+ signalRoot.replaceChildren();
+ if(!c.events.length)signalRoot.textContent="Пока нет кандидатов или бумажных сделок";
+ for(const x of c.events){
+  const d=document.createElement("div"),b=document.createElement("b"),t=document.createElement("span");
+  const p=x.payload||{};let summary=x.event_type;
+  if(x.event_type==="scout_candidate"){const q=p.candidate||{};summary=(q.side||"setup").toUpperCase()+" · stop "+fmt(q.stop)+" · target "+fmt(q.target)}
+  else if(x.event_type==="lab_walk_forward_verdict"){summary=(p.passed?"LAB PASS":"LAB REJECT")+" · PF "+fmt(p.oos_profit_factor)+" · OOS "+fmt(p.oos_net_pnl)}
+  else if(x.event_type==="paper_auto_decision"){summary="PILOT · "+((p.pilot||{}).status||"no status")}
+  else if(x.event_type==="paper_position_opened"){const q=p.position||{};summary="PAPER OPEN · "+q.side+" "+q.quantity+" @ "+q.entry_fill}
+  else if(x.event_type==="paper_position_closed"){summary="PAPER CLOSE · net "+fmt(p.net_pnl_usdt)+" USDT"}
+  else if(x.event_type==="shield_decision"){summary="SHIELD · "+(p.reason||"decision")}
+  d.className="event";b.textContent=(x.symbol||"")+" · "+summary;t.className="muted";t.textContent=x.timestamp;
+  d.append(b,document.createElement("br"),t);signalRoot.append(d);
+ }
  const e=await api("/api/events?limit=30"),root=$("events");
  root.replaceChildren();
  if(!e.events.length){root.textContent="Событий пока нет";return;}
