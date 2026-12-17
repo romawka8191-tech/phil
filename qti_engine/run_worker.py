@@ -60,7 +60,7 @@ async def run(stop,coordinator=None):
         tasks.append(asyncio.create_task(run_bybit_symbols(
             batch,interval,category,store=store,stop_event=stop,
             include_orderbook=False,include_trades=False,coordinator=coordinator,
-            auto_paper=auto_paper,public_data=public)))
+            auto_paper=False,public_data=public)))
     for offset in range(0,len(flow_symbols),20):
         batch=flow_symbols[offset:offset+20]
         tasks.append(asyncio.create_task(run_bybit_symbols(
